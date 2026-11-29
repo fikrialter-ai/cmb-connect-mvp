@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import cmbLogo from "./assets/cmb-logo.jpeg";
+import warehousePhoto from "./assets/cmb-warehouse.webp";
 
 /**
  * ============================================================================
@@ -277,6 +279,18 @@ const Globe = (p) => (
  * Prioritas 2 = Plat / Pelengkap (dapat menyusul di Tahap 2 saat termin cair)
  * Satuan baku: 'BTG' (Batang) atau 'LBR' (Lembar)
  */
+const materialPhotos = {
+  "Pipa Kotak": "pipa-kotak",
+  "UNP": "kanal-unp-cnp",
+  "CNP": "kanal-unp-cnp",
+  "Besi Siku": "besi_siku",
+  "H-Beam / WF": "hbeam_wf",
+  "Plat Hitam 4x8": "plat_hitam",
+  "Plat Bordes 4x8": "plat_bordes",
+  "Plat Kapal": "plat_kapal",
+  "Plat Strip": "plat_strip"
+};
+
 const INITIAL_CATALOG = [
   {
     code: "PK-4040-20",
@@ -1879,139 +1893,48 @@ export function App() {
   }, [selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A] flex flex-col">
-      {/* ====================================================================
-          TOP NAVIGATION BAR
-         ==================================================================== */}
-      <header className="sticky top-0 z-30 bg-[#FFFFFF] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-auto py-3 lg:h-16 lg:py-0 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#1D4ED8] text-white flex items-center justify-center font-bold text-sm">
-                CM
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-base tracking-tight text-[#0F172A]">
-                    CMB-Connect 2.0
-                  </span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200">
-                    SANDBOX MVP
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  PT Cahaya Mandiri Bajamas • Pure Stockist Sejak 1986 (Surabaya &amp; Gresik)
-                </p>
-              </div>
-            </div>
-
-            <a
-              href="https://cmb-company-profile-website.vercel.app/#beranda"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#1D4ED8] hover:text-blue-800 bg-slate-50 hover:bg-blue-50 border border-slate-200 px-2.5 py-1.5 rounded-lg transition-colors"
-            >
-              <span>Website Utama PT CMB</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <nav className="flex items-center bg-[#F8FAFC] p-1 rounded-xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setActiveTab("customer")}
-                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === "customer"
-                    ? "bg-[#1D4ED8] text-white shadow-xs"
-                    : "text-slate-700 hover:bg-slate-200/60"
-                }`}
-              >
-                Portal Pelanggan
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("staff")}
-                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === "staff"
-                    ? "bg-[#1D4ED8] text-white shadow-xs"
-                    : "text-slate-700 hover:bg-slate-200/60"
-                }`}
-              >
-                Dashboard Staf
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("validation")}
-                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === "validation"
-                    ? "bg-[#1D4ED8] text-white shadow-xs"
-                    : "text-slate-700 hover:bg-slate-200/60"
-                }`}
-              >
-                Validasi &amp; Metrik
-              </button>
-            </nav>
-
-            <button
-              type="button"
-              onClick={() => setShowQrModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F8FAFC] hover:bg-slate-100 text-[#0F172A] border border-slate-300 transition-colors cursor-pointer"
-            >
-              <QrCode className="w-4 h-4 text-[#1D4ED8]" />
-              <span>QR Gudang</span>
+    <div className="cmb-app min-h-screen flex flex-col">
+      <header className="site-header">
+        <div className="site-bar">
+          <a className="brand" href="https://cmb-company-profile-website.vercel.app/#beranda"
+            target="_blank" rel="noopener noreferrer" aria-label="Buka website PT Cahaya Mandiri Bajamas">
+            <img src={cmbLogo} alt="" width="64" height="30" />
+            <span className="brand-type">CMB Connect<small>PT Cahaya Mandiri Bajamas</small></span>
+          </a>
+          <nav className="role-nav" aria-label="Ruang kerja">
+            {[
+              ["customer", "Portal Pelanggan"],
+              ["staff", "Dashboard Staf"],
+              ["validation", "Validasi & Metrik"]
+            ].map(([id, label]) => (
+              <button type="button" key={id} aria-current={activeTab === id ? "page" : undefined}
+                onClick={() => setActiveTab(id)}>{label}</button>
+            ))}
+          </nav>
+          <div className="header-actions">
+            <button type="button" className="utility-button" onClick={() => setShowQrModal(true)}>
+              <QrCode /> QR Gudang
             </button>
+            <details className="demo-menu">
+              <summary className="utility-button">Demo <ChevronDown /></summary>
+              <div className="demo-options" onClick={(event) => {
+                if (event.target.closest("button")) event.currentTarget.parentElement.open = false;
+              }}>
+                <p>Simulasi sandbox</p>
+                <button type="button" onClick={applyDemo1Hadi}>Hadi · Belanja bertahap</button>
+                <button type="button" onClick={applyDemo2Alfin}>Alfin · Kendala armada</button>
+                <button type="button" onClick={applyDemo3Staff}>Staf · Input pesanan</button>
+                <button type="button" className="reset-demo" onClick={handleResetSandbox}><RotateCcw /> Reset sandbox</button>
+              </div>
+            </details>
           </div>
         </div>
       </header>
 
-      {/* ====================================================================
-          QUICK DEMO PRESET BAR
-         ==================================================================== */}
-      <div className="bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-slate-600 mr-1">
-              Preset Demo Boardroom:
-            </span>
-            <button
-              type="button"
-              onClick={applyDemo1Hadi}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-[#0F172A] border border-slate-300 hover:border-[#1D4ED8] transition-colors cursor-pointer"
-            >
-              Demo 1: Kasus Hadi (Pecah DP)
-            </button>
-            <button
-              type="button"
-              onClick={applyDemo2Alfin}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-amber-50 text-[#0F172A] border border-slate-300 hover:border-[#D97706] transition-colors cursor-pointer"
-            >
-              Demo 2: Kasus Alfin (Kendala Armada)
-            </button>
-            <button
-              type="button"
-              onClick={applyDemo3Staff}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-[#0F172A] border border-slate-300 hover:border-[#1D4ED8] transition-colors cursor-pointer"
-            >
-              Demo 3: Staf (3 Pintu -&gt; Accurate)
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleResetSandbox}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-300 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Sandbox</span>
-          </button>
-        </div>
-      </div>
-
       {/* Toast Pemberitahuan */}
       {toastMsg && (
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3">
-          <div className="bg-[#0F172A] text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
+          <div role="status" className="bg-[#0F172A] text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{toastMsg}</span>
@@ -2031,25 +1954,25 @@ export function App() {
       {/* ====================================================================
           KONTEN UTAMA BERDASARKAN TAB AKTIF
          ==================================================================== */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="workspace flex-1 w-full mx-auto">
         {/* ------------------------------------------------------------------
             TAB 1: PORTAL PELANGGAN
            ------------------------------------------------------------------ */}
         {activeTab === "customer" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
-                  Portal Pelanggan — CMB-Connect 2.0
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Pure stockist baja konstruksi (tanpa jasa potong) • Bebas minimum beli • Gratis sebagai pengungkit nilai.
-                </p>
+            <section className="portal-hero" aria-labelledby="portal-title">
+              <div className="hero-copy">
+                <p className="portal-label">Portal pelanggan <span>/</span> Simulasi</p>
+                <h1 id="portal-title">Rencanakan belanja baja.</h1>
+                <p>Pilih material sesuai dana proyek, lalu pantau kesiapan pesanan dari gudang.</p>
               </div>
-
-              <div className="flex items-center gap-2 bg-[#F8FAFC] p-1 rounded-xl border border-slate-200 self-start">
+              <img className="warehouse-photo" src={warehousePhoto} alt="Gudang baja PT Cahaya Mandiri Bajamas" width="800" height="600" />
+            </section>
+            <div className="customer-tools">
+              <div className="work-tabs" aria-label="Layanan pelanggan">
                 <button
                   type="button"
+                  aria-pressed={customerSubTab === "staging"}
                   onClick={() => setCustomerSubTab("staging")}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     customerSubTab === "staging"
@@ -2058,10 +1981,11 @@ export function App() {
                   }`}
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>AI Smart-Staging</span>
+                  <span>Smart-Staging</span>
                 </button>
                 <button
                   type="button"
+                  aria-pressed={customerSubTab === "queue"}
                   onClick={() => setCustomerSubTab("queue")}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     customerSubTab === "queue"
@@ -2070,9 +1994,10 @@ export function App() {
                   }`}
                 >
                   <Truck className="w-4 h-4" />
-                  <span>Live FCFS Queue ({queue.length})</span>
+                  <span>Antrean FCFS</span><span className="queue-count">{queue.length}</span>
                 </button>
               </div>
+              {customerSubTab === "staging" && <a className="summary-jump" href="#ringkasan">Lihat ringkasan <span aria-hidden="true">↓</span></a>}
             </div>
 
             {/* SUB-TAB A: AI SMART-STAGING */}
@@ -2081,23 +2006,22 @@ export function App() {
                 <div className="lg:col-span-7 space-y-5">
                   <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-                        1. Kebutuhan Material &amp; Kesiapan Dana DP
-                      </span>
+                      <h2 className="section-title">Kebutuhan proyek</h2>
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#0F172A]">
                         <Clock className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                        <span>Durasi Revisi: {formatElapsed(revisionSeconds)}</span>
+                        <span>Revisi {formatElapsed(revisionSeconds)}</span>
                         <span className="text-emerald-700 font-bold">(Target &lt; 15:00)</span>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Nama Pelanggan / Bengkel / Proyek
+                        <label htmlFor="project-name" className="block text-xs font-semibold text-slate-700 mb-1">
+                          Nama pelanggan atau proyek
                         </label>
                         <input
                           type="text"
+                          id="project-name"
                           value={customerNameInput}
                           onChange={(e) => setCustomerNameInput(e.target.value)}
                           placeholder="Contoh: Hadi — Bengkel Las"
@@ -2105,11 +2029,13 @@ export function App() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Dana DP / Budget Siap Hari Ini (Rp — Opsional)
+                        <label htmlFor="project-budget" className="block text-xs font-semibold text-slate-700 mb-1">
+                          Dana tersedia hari ini (Rp, opsional)
                         </label>
                         <input
                           type="text"
+                          id="project-budget"
+                          inputMode="numeric"
                           value={dpInput}
                           onChange={(e) => {
                             setRevisionActive(true);
@@ -2126,8 +2052,8 @@ export function App() {
 
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Input Cepat Daftar Kebutuhan (Teks Bebas)
+                        <label htmlFor="project-materials" className="block text-xs font-semibold text-slate-700">
+                          Daftar kebutuhan material
                         </label>
                         <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
                           Harga ilustrasi harian
@@ -2135,6 +2061,7 @@ export function App() {
                       </div>
                       <textarea
                         rows={2}
+                        id="project-materials"
                         value={quickTextInput}
                         onChange={(e) => setQuickTextInput(e.target.value)}
                         placeholder="Contoh: Pipa kotak 40x40 2mm 16 btg, Plat hitam 2.0mm 5 lbr..."
@@ -2147,7 +2074,7 @@ export function App() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1D4ED8] hover:bg-blue-800 text-white transition-colors cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Proses Teks ke Smart-Staging</span>
+                          <span>Proses daftar material</span>
                         </button>
                         <span className="text-[11px] text-slate-500">
                           Aturan harga: Penawaran non-deal berlaku 1 hari; diikat lebih lama bila deal &amp; stok tersedia.
@@ -2204,7 +2131,7 @@ export function App() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="text-sm font-bold text-[#0F172A]">
-                          2. Katalog Baja Konstruksi PT CMB ({INITIAL_CATALOG.length} Item)
+                          Katalog baja konstruksi <span className="catalog-count">{INITIAL_CATALOG.length} item</span>
                         </h2>
                         <p className="text-xs text-slate-500">
                           Klik + / - untuk simulasi revisi instan. Prioritas 1 (Struktur) diprioritaskan di Tahap 1 saat DP terbatas.
@@ -2238,8 +2165,9 @@ export function App() {
                         return (
                           <div
                             key={item.code}
-                            className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/80"
+                            className="material-row"
                           >
+                            <img alt="" width="52" height="52" loading="lazy" className="material-photo" src={import.meta.env.BASE_URL + "material/" + materialPhotos[item.category] + ".webp"} />
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-[11px] font-mono font-semibold text-slate-500">
@@ -2255,7 +2183,7 @@ export function App() {
                                   {item.priority === 1 ? "Prioritas Struktur (Tahap 1)" : "Plat/Pelengkap"}
                                 </span>
                               </div>
-                              <p className="text-xs sm:text-sm font-semibold text-[#0F172A] truncate mt-0.5">
+                              <p className="text-xs sm:text-sm font-semibold text-[#0F172A] mt-0.5">
                                 {item.name}
                               </p>
                               <p className="text-xs text-slate-600">
@@ -2295,13 +2223,13 @@ export function App() {
 
                 {/* Kolom Kanan: Hasil Pecah-Tahap & Pengajuan WA/FCFS */}
                 <div className="lg:col-span-5 space-y-5">
-                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 sticky top-24">
+                  <div id="ringkasan" className="order-summary bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="text-base font-bold text-[#0F172A]">
-                        Ringkasan Skema Belanja (Smart-Staging)
+                        Ringkasan belanja
                       </h2>
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200">
-                        Tanpa Utang / Tempo
+                        Bayar lunas
                       </span>
                     </div>
 
@@ -2325,8 +2253,8 @@ export function App() {
                           {numericDp > 0 ? formatIDR(numericDp) : "Bayar Penuh / Belum Diisi"}
                         </span>
                       </div>
-                      <div className="border-t border-slate-100 pt-2 flex justify-between font-bold text-[#0F172A]">
-                        <span>Nominal Tahap 1 (Ditebus Saat Ini)</span>
+                      <div className="stage-total">
+                        <span>Bayar tahap 1</span>
                         <span className="text-[#1D4ED8]">{formatIDR(stagingResult.stage1Total)}</span>
                       </div>
                       {stagingResult.isStaged && (
@@ -2349,7 +2277,7 @@ export function App() {
 
                       {stagingResult.stage1Items.length === 0 ? (
                         <p className="text-xs text-slate-500 py-2">
-                          Belum ada item yang dipilih. Gunakan katalog di kiri atau klik Preset Demo 1.
+                          Pilih material di katalog untuk melihat rincian tahap pertama.
                         </p>
                       ) : (
                         <ul className="divide-y divide-slate-100 text-xs">
@@ -2723,7 +2651,7 @@ export function App() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
-                  Dashboard Staf &amp; Gudang — Penyatuan 3 Pintu &amp; FCFS
+                  Operasional gudang
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                   Menyatukan WA Marketing, WA Pribadi Kakak, dan Walk-In Kertas ke satu antrean &amp; format CSV siap impor Accurate.
@@ -3132,10 +3060,10 @@ export function App() {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
-                  Validasi Empiris &amp; Metrik Uji Coba (Sinkronisasi Lintas Perangkat)
+                  Validasi &amp; metrik
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Rekam dan gabungkan umpan balik responden dari HP (Alfin, Hadi, Kakak/Staf) ke laptop PIC tanpa server berbayar • Target skor &ge; 4,0 / 5,0.
+                  Kumpulkan hasil uji coba dari perangkat responden. Target skor kemudahan ≥ 4,0 dari 5.
                 </p>
               </div>
 
