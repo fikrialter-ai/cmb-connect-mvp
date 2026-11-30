@@ -1024,6 +1024,27 @@ function generateAccurateCSV(queueList) {
  * 5. KOMPONEN UTAMA APLIKASI: CMB-CONNECT 2.0
  * ============================================================================
  */
+function MaterialQuantity({ value, name, onQuantity }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  return (
+    <input type="text" inputMode="numeric" aria-label={`Jumlah ${name}`} value={draft}
+      onFocus={event => event.target.select()}
+      onChange={event => {
+        const next = event.target.value;
+        if (!/^\d*$/.test(next) || !Number.isSafeInteger(Number(next))) return;
+        setDraft(next);
+        if (Number(next) > 0) onQuantity(Number(next));
+      }}
+      onBlur={() => {
+        onQuantity(Number(draft));
+        setDraft(String(Number(draft)));
+      }}
+      onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }}
+    />
+  );
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState("customer");
   const [customerSubTab, setCustomerSubTab] = useState("staging");
@@ -1159,21 +1180,16 @@ export function App() {
   }, []);
 
   // State Portal Pelanggan: AI Smart-Staging
-  const [customerNameInput, setCustomerNameInput] = useState("Hadi — Bengkel Las Mandiri");
-  const [quickTextInput, setQuickTextInput] = useState(
-    "Pipa kotak 40x40 2mm 16 btg, Besi siku 40x40 10 btg, Plat hitam 2.0mm 5 lbr, Plat strip 30x3 8 btg"
-  );
-  const [dpInput, setDpInput] = useState("5500000");
+  const [quoteStep, setQuoteStep] = useState(0);
+  const [materialQuery, setMaterialQuery] = useState("");
+  const [customerNameInput, setCustomerNameInput] = useState("");
+  const [quickTextInput, setQuickTextInput] = useState("");
+  const [dpInput, setDpInput] = useState("");
   const [deliveryPreference, setDeliveryPreference] = useState("auto");
   const [selectedCategory, setSelectedCategory] = useState("Semua");
-  const [selections, setSelections] = useState({
-    "PK-4040-20": 16,
-    "SK-4040-40": 10,
-    "PH-48-20": 5,
-    "PS-30-30": 8
-  });
+  const [selections, setSelections] = useState({});
   const [revisionSeconds, setRevisionSeconds] = useState(0);
-  const [revisionActive, setRevisionActive] = useState(true);
+  const [revisionActive, setRevisionActive] = useState(false);
 
   useEffect(() => {
     if (!revisionActive || activeTab !== "customer" || customerSubTab !== "staging") return;
@@ -1220,11 +1236,14 @@ export function App() {
   const applyDemo1Hadi = () => {
     setActiveTab("customer");
     setCustomerSubTab("staging");
+    setQuoteStep(1);
+    setMaterialQuery("");
+    setSelectedCategory("Semua");
     setCustomerNameInput("Hadi — Bengkel Las Mandiri");
     const textHadi =
       "Pipa kotak 40x40 2mm 16 btg, Besi siku 40x40 10 btg, Plat hitam 2.0mm 5 lbr, Plat strip 30x3 8 btg";
     setQuickTextInput(textHadi);
-    setDpInput("5500000");
+    setDpInput("5.500.000");
     setDeliveryPreference("pickup");
     setSelections({
       "PK-4040-20": 16,
@@ -1283,20 +1302,16 @@ export function App() {
     setSurveys(INITIAL_SURVEYS);
     setSelectedOrderId("CMB-2611-02");
     setSearchOrderQuery("");
-    setCustomerNameInput("Hadi — Bengkel Las Mandiri");
-    setQuickTextInput(
-      "Pipa kotak 40x40 2mm 16 btg, Besi siku 40x40 10 btg, Plat hitam 2.0mm 5 lbr, Plat strip 30x3 8 btg"
-    );
-    setDpInput("5500000");
+    setQuoteStep(0);
+    setMaterialQuery("");
+    setSelectedCategory("Semua");
+    setCustomerNameInput("");
+    setQuickTextInput("");
+    setDpInput("");
     setDeliveryPreference("auto");
-    setSelections({
-      "PK-4040-20": 16,
-      "SK-4040-40": 10,
-      "PH-48-20": 5,
-      "PS-30-30": 8
-    });
+    setSelections({});
     setRevisionSeconds(0);
-    setRevisionActive(true);
+    setRevisionActive(false);
     setParserChannel("WA Marketing");
     setParserCustomerName("CV Mitra Bangun Gresik");
     setParserRawText(DEFAULT_PARSER_TEXT);
@@ -1366,19 +1381,25 @@ export function App() {
     triggerToast(`${count} jenis material berhasil diekstrak ke Smart-Staging.`);
   };
 
-  const updateItemQty = (code, delta) => {
+  function setItemQuantity(code, qty) {
+    if (!Number.isSafeInteger(qty) || qty < 0) return;
     setRevisionActive(true);
-    setSelections((prev) => {
-      const nextQty = Math.max(0, (prev[code] || 0) + delta);
+    setSelections(prev => {
       const updated = { ...prev };
-      if (nextQty === 0) {
-        delete updated[code];
-      } else {
-        updated[code] = nextQty;
-      }
+      if (qty === 0) delete updated[code];
+      else updated[code] = qty;
       return updated;
     });
-  };
+  }
+
+  function goToQuoteStep(step) {
+    setQuoteStep(step);
+    requestAnimationFrame(() => {
+      const title = document.getElementById("buy-step-title");
+      title?.focus({ preventScroll: true });
+      title?.scrollIntoView({ block: "start" });
+    });
+  }
 
   const handleSubmitStage1ToQueue = () => {
     if (stagingResult.stage1Items.length === 0) {
@@ -1888,10 +1909,13 @@ export function App() {
     []
   );
 
-  const visibleCatalog = useMemo(() => {
-    if (selectedCategory === "Semua") return INITIAL_CATALOG;
-    return INITIAL_CATALOG.filter((c) => c.category === selectedCategory);
-  }, [selectedCategory]);
+  const pickedItems = INITIAL_CATALOG.filter(item => selections[item.code] > 0);
+  const budgetInsufficient = pickedItems.length > 0 && (stagingResult.stage1Items.length === 0 || (dpInput !== "" && numericDp === 0));
+  const searchTerm = materialQuery.trim().toLowerCase();
+  const visibleCatalog = INITIAL_CATALOG.filter(item =>
+    (selectedCategory === "Semua" || item.category === selectedCategory) &&
+    [item.name, item.code, ...item.aliases].some(value => value.toLowerCase().includes(searchTerm))
+  );
 
   return (
     <div className="cmb-app min-h-screen flex flex-col">
@@ -1961,351 +1985,112 @@ export function App() {
            ------------------------------------------------------------------ */}
         {activeTab === "customer" && (
           <div className="space-y-6">
-            <header className="order-heading">
-              <h1>{customerSubTab === "staging" ? "Permintaan penawaran" : "Status pesanan"}</h1>
-              <p>{customerSubTab === "staging"
-                ? "Simulasi harga baja per batang dan per lembar. Pembelian bebas minimum."
-                : "Cari pesanan untuk melihat posisi antrean dan kesiapan pengambilan atau pengiriman."}</p>
-            </header>
-            <div className="customer-tools">
-              <div className="work-tabs" aria-label="Layanan pelanggan">
-                <button
-                  type="button"
-                  aria-pressed={customerSubTab === "staging"}
-                  onClick={() => setCustomerSubTab("staging")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    customerSubTab === "staging"
-                      ? "bg-[#1D4ED8] text-white"
-                      : "text-slate-700 hover:bg-slate-200/70"
-                  }`}
-                >
-                  <span>Susun penawaran</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={customerSubTab === "queue"}
-                  onClick={() => setCustomerSubTab("queue")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    customerSubTab === "queue"
-                      ? "bg-[#1D4ED8] text-white"
-                      : "text-slate-700 hover:bg-slate-200/70"
-                  }`}
-                >
-                  <span>Antrean gudang</span><span className="queue-count">{queue.length}</span>
-                </button>
+            <header className="customer-heading">
+              <div>
+                <h1 id="buy-step-title" tabIndex={-1}>{customerSubTab === "queue" ? "Status pesanan" : ["Pilih material", "Detail pesanan", "Periksa penawaran"][quoteStep]}</h1>
+                <p>{customerSubTab === "queue" ? "Cari pesanan untuk melihat posisi antrean dan kesiapan barang." :
+                  ["Harga simulasi per batang atau lembar. Pilih jumlah sesuai kebutuhan proyek.",
+                   "Atur anggaran dan pilih cara menerima barang.",
+                   "Periksa jumlah dan estimasi harga sebelum mengajukan pesanan."][quoteStep]}</p>
               </div>
-              {customerSubTab === "staging" && <a className="summary-jump" href="#ringkasan">Lihat ringkasan <span aria-hidden="true">↓</span></a>}
-            </div>
+              <button type="button" className="buy-secondary" onClick={() => setCustomerSubTab(customerSubTab === "staging" ? "queue" : "staging")}>
+                {customerSubTab === "staging" ? <><Truck /> Lacak pesanan</> : "Kembali ke penawaran"}
+              </button>
+            </header>
 
             {/* SUB-TAB A: AI SMART-STAGING */}
             {customerSubTab === "staging" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 space-y-5">
-                  <div className="project-form space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="section-title">Kebutuhan proyek</h2>
-                      <div className="revision-clock" title="Target waktu revisi kurang dari 15 menit">
-                        <Clock className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                        <span>Revisi {formatElapsed(revisionSeconds)}</span>
-
-                      </div>
+            <section className="buy-flow" aria-label="Buat penawaran">
+              <ol className="buy-steps" aria-label="Tahapan penawaran">
+                {["Material", "Detail pesanan", "Periksa"].map((label, index) => (
+                  <li key={label} aria-current={quoteStep === index ? "step" : undefined}>
+                    <button type="button" disabled={index >= quoteStep} onClick={() => goToQuoteStep(index)}>
+                      <span className="step-index">{index < quoteStep ? <Check /> : index + 1}</span>{label}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="buy-layout">
+                <section className="buy-editor" aria-labelledby="buy-step-title">
+                  {quoteStep === 0 && <>
+                    <div className="buy-filters">
+                      <label className="buy-search"><Search /><input aria-label="Cari material" placeholder="Cari nama, ukuran, atau kode" value={materialQuery} onChange={e => setMaterialQuery(e.target.value)} /></label>
+                      <select aria-label="Jenis material" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>
+                        {categories.map(cat => <option key={cat} value={cat}>{cat === "Semua" ? "Semua jenis" : cat}</option>)}
+                      </select>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label htmlFor="project-name" className="block text-xs font-semibold text-slate-700 mb-1">
-                          Nama pelanggan atau proyek
-                        </label>
-                        <input
-                          type="text"
-                          id="project-name"
-                          value={customerNameInput}
-                          onChange={(e) => setCustomerNameInput(e.target.value)}
-                          placeholder="Contoh: Hadi — Bengkel Las"
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="project-budget" className="block text-xs font-semibold text-slate-700 mb-1">
-                          Dana tersedia hari ini (Rp, opsional)
-                        </label>
-                        <input
-                          type="text"
-                          id="project-budget"
-                          inputMode="numeric"
-                          value={dpInput}
-                          onChange={(e) => {
-                            setRevisionActive(true);
-                            setDpInput(e.target.value);
-                          }}
-                          placeholder="Contoh: 5500000 (kosongkan jika bayar penuh)"
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
-                        />
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          {numericDp > 0 ? formatIDR(numericDp) : "Kosongkan untuk menghitung pembayaran penuh."}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <label htmlFor="project-materials" className="block text-xs font-semibold text-slate-700">
-                          Daftar kebutuhan material
-                        </label>
-                      </div>
-                      <textarea
-                        rows={2}
-                        id="project-materials"
-                        value={quickTextInput}
-                        onChange={(e) => setQuickTextInput(e.target.value)}
-                        placeholder="Contoh: Pipa kotak 40x40 2mm 16 btg, Plat hitam 2.0mm 5 lbr..."
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
-                      />
-                      <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={handleApplyTextToStaging}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1D4ED8] hover:bg-blue-800 text-white transition-colors cursor-pointer"
-                        >
-                          <span>Proses daftar material</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {guardrailStatus.triggered && (
-                      <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex items-start gap-2.5">
-                        <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
-                        <div className="text-xs text-[#0F172A] space-y-1">
-                          <p className="font-bold text-amber-900">
-                            Permintaan perlu disesuaikan
-                          </p>
-                          <p className="text-slate-700 leading-relaxed">
-                            Periksa bagian “{guardrailStatus.matched.join(", ")}”. CMB menjual baja konstruksi utuh per batang 6 atau 12 meter dan per lembar standar. Hapus permintaan potong atau material furnitur dari daftar.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Cara menerima barang
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {[
-                          { id: "auto", label: "Sesuai jumlah pesanan" },
-                          { id: "pickup", label: "Ambil sendiri" },
-                          { id: "delivery", label: "Minta pengiriman" }
-                        ].map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setDeliveryPreference(opt.id)}
-                            className={`px-3 py-2 rounded-xl text-xs font-semibold border text-left transition-colors cursor-pointer ${
-                              deliveryPreference === opt.id
-                                ? "bg-blue-50 border-[#1D4ED8] text-[#1D4ED8]"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-[11px] text-slate-600 mt-1.5">
-                        Pesanan kecil dapat diambil sendiri. Untuk pesanan besar, staf akan memeriksa ketersediaan armada sesuai urutan antrean.
-                      </p>
-                    </div>
-                  </div>
-
-                  <section className="material-section space-y-4">
-                    <div className="catalog-heading">
-                      <div>
-                        <h2>Katalog material</h2>
-                        <p>Jika dana terbatas, material struktur masuk tahap pertama.</p>
-                      </div>
-                      <label>Jenis material
-                        <select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>
-                          {categories.map((category) => <option key={category}>{category}</option>)}
-                        </select>
-                      </label>
-                    </div>
-
-                    <div className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-xl overflow-hidden">
-                      {visibleCatalog.map((item) => {
-                        const currentQty = selections[item.code] || 0;
-                        return (
-                          <div
-                            key={item.code}
-                            className="material-row"
-                          >
-                            <img alt="" width="52" height="52" loading="lazy" className="material-photo" src={import.meta.env.BASE_URL + "material/" + materialPhotos[item.category] + ".webp"} />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[11px] font-mono font-semibold text-slate-500">
-                                  {item.code}
-                                </span>
-                                <span className="material-kind">{item.priority === 1 ? "Struktur" : "Pelengkap"}</span>
-                              </div>
-                              <p className="text-xs sm:text-sm font-semibold text-[#0F172A] mt-0.5">
-                                {item.name}
-                              </p>
-                              <p className="text-xs text-slate-600">
-                                <strong className="text-[#0F172A]">{formatIDR(item.price)}</strong> /{" "}
-                                {item.unit} • Stok gudang: {item.stock} {item.unit}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => updateItemQty(item.code, -1)}
-                                disabled={currentQty === 0}
-                                className="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-[#0F172A] cursor-pointer"
-                                aria-label={`Kurangi ${item.name}`}
-                              >
-                                <Minus className="w-3.5 h-3.5" />
-                              </button>
-                              <span className="w-9 text-center text-xs sm:text-sm font-bold text-[#0F172A]">
-                                {currentQty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => updateItemQty(item.code, 1)}
-                                className="w-8 h-8 rounded-lg border border-[#1D4ED8] bg-[#1D4ED8] hover:bg-blue-800 text-white flex items-center justify-center cursor-pointer"
-                                aria-label={`Tambah ${item.name}`}
-                              >
-                                <Plus className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
+                    <details className="quick-list">
+                      <summary>Sudah punya daftar material?</summary>
+                      <label htmlFor="project-materials">Tempel daftar beserta jumlahnya. Daftar ini akan menggantikan pilihan di katalog.</label>
+                      <textarea id="project-materials" rows="3" value={quickTextInput} onChange={e => setQuickTextInput(e.target.value)} placeholder="Contoh: Pipa kotak 40x40 2mm 16 btg" />
+                      {guardrailStatus.triggered && <p role="alert">CMB menyediakan baja konstruksi per batang atau lembar utuh. Periksa permintaan “{guardrailStatus.matched.join(", ")}”.</p>}
+                      <button type="button" className="buy-secondary" disabled={!quickTextInput.trim() || guardrailStatus.triggered} onClick={handleApplyTextToStaging}>Gunakan daftar ini</button>
+                    </details>
+                    <div className="buy-products">
+                      {visibleCatalog.map(item => {
+                        const qty = selections[item.code] || 0;
+                        const unit = item.unit === "BTG" ? "batang" : "lembar";
+                        return <article key={item.code} className="buy-product">
+                          <img alt="" loading="lazy" width="64" height="64" src={import.meta.env.BASE_URL + "material/" + materialPhotos[item.category] + ".webp"} />
+                          <div className="product-desc">
+                            <h3>{item.name}</h3>
+                            <p><strong>{formatIDR(item.price)}</strong> / {unit}</p>
+                            <small>Stok simulasi {item.stock} {unit}</small>
                           </div>
-                        );
+                          {qty === 0 ? <button type="button" className="buy-add" aria-label={`Tambah ${item.name}`} onClick={() => setItemQuantity(item.code, 1)}>Tambah</button> :
+                            <div className="buy-qty">
+                              <button type="button" aria-label={`Kurangi ${item.name}`} onClick={() => setItemQuantity(item.code, qty - 1)}>−</button>
+                              <MaterialQuantity value={qty} name={item.name} onQuantity={value => setItemQuantity(item.code, value)} />
+                              <button type="button" aria-label={`Tambah ${item.name}`} onClick={() => setItemQuantity(item.code, qty + 1)}>+</button>
+                            </div>}
+                        </article>;
                       })}
+                      {!visibleCatalog.length && <div className="filter-empty"><p>Material tidak ditemukan.</p><button type="button" className="buy-link" onClick={() => {setMaterialQuery(""); setSelectedCategory("Semua");}}>Tampilkan semua material</button></div>}
                     </div>
-                  </section>
-                </div>
-
-                {/* Kolom Kanan: Hasil Pecah-Tahap & Pengajuan WA/FCFS */}
-                <div className="lg:col-span-5 space-y-5">
-                  <div id="ringkasan" className="order-summary bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-                    <div className="estimate-heading">
-                      <h2>Estimasi biaya</h2>
-                      <p>Bayar tahap pertama</p>
-                      <div className="stage-total">{formatIDR(stagingResult.stage1Total)}</div>
-                    </div>
-                    <div className="estimate-ledger">
-                      <div className="flex justify-between text-slate-600">
-                        <span>Nilai seluruh material ({stagingResult.totalQty} unit)</span>
-                        <span className="font-semibold text-[#0F172A]">
-                          {formatIDR(stagingResult.totalOrder)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span>Dana tersedia</span>
-                        <span className="font-semibold text-[#1D4ED8]">
-                          {numericDp > 0 ? formatIDR(numericDp) : "Bayar penuh"}
-                        </span>
-                      </div>
-                      {stagingResult.isStaged && (
-                        <div className="flex justify-between text-xs text-slate-600">
-                          <span>Sisa rencana belanja</span>
-                          <span className="font-semibold">{formatIDR(stagingResult.stage2Total)}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="estimate-lines space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wide text-[#1D4ED8]">
-                          Dibeli sekarang
-                        </span>
-                        <span className="text-xs font-bold text-[#0F172A]">
-                          {formatIDR(stagingResult.stage1Total)}
-                        </span>
-                      </div>
-
-                      {stagingResult.stage1Items.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-2">
-                          Pilih material di katalog untuk melihat rincian tahap pertama.
-                        </p>
-                      ) : (
-                        <ul className="divide-y divide-slate-100 text-xs">
-                          {stagingResult.stage1Items.map((it, idx) => (
-                            <li key={`${it.code}-t1-${idx}`} className="py-1.5 flex justify-between gap-2">
-                              <div>
-                                <p className="font-semibold text-[#0F172A]">{it.name}</p>
-                                <p className="text-[11px] text-slate-500">
-                                  {it.qty} {it.unit} x {formatIDR(it.price)}
-                                  {it.partialNote ? ` • ${it.partialNote}` : ""}
-                                </p>
-                              </div>
-                              <span className="font-semibold text-[#0F172A] shrink-0">
-                                {formatIDR(it.subtotal)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      <div className="pt-2 text-xs text-slate-600">
-                        <strong>Pengambilan atau pengiriman:</strong> {effectiveDeliveryMode}
-                      </div>
-                    </div>
-
-                    {stagingResult.isStaged && (
-                      <div className="estimate-lines space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                            Pembelian berikutnya
-                          </span>
-                          <span className="text-xs font-bold text-slate-700">
-                            {formatIDR(stagingResult.stage2Total)}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Harga tahap berikutnya dikonfirmasi saat pemesanan.
-                        </p>
-                        <ul className="divide-y divide-slate-100 text-xs">
-                          {stagingResult.stage2Items.map((it, idx) => (
-                            <li key={`${it.code}-t2-${idx}`} className="py-1.5 flex justify-between gap-2">
-                              <div>
-                                <p className="font-medium text-slate-800">{it.name}</p>
-                                <p className="text-[11px] text-slate-500">
-                                  {it.qty} {it.unit} x {formatIDR(it.price)}
-                                </p>
-                              </div>
-                              <span className="font-medium text-slate-800 shrink-0">
-                                {formatIDR(it.subtotal)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    <p className="estimate-terms">Penawaran berlaku satu hari. Harga dapat dikunci setelah pesanan disepakati dan stok tersedia.</p>
-                    <div className="space-y-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={handleSubmitStage1ToQueue}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                      >
-                        <Send className="w-4 h-4" />
-                        <span>Ajukan pesanan tahap pertama</span>
-                      </button>
-
-                      <a
-                        href={`https://wa.me/${CMB_WHATSAPP}?text=${orderWaMessage}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full py-2 px-4 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-300 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <MessageSquare className="w-4 h-4 text-[#15803D]" />
-                        <span>Buka penawaran di WhatsApp CMB</span>
-                        <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
+                  </>}
+                  {quoteStep === 1 && <div className="buy-fields">
+                    <label htmlFor="project-name">Nama pelanggan atau proyek <small>(opsional)</small></label>
+                    <input id="project-name" value={customerNameInput} onChange={e => setCustomerNameInput(e.target.value)} placeholder="Contoh: Bengkel Las Mandiri" />
+                    <label htmlFor="project-budget">Anggaran pembelian sekarang <small>(opsional)</small></label>
+                    <div className="budget-field"><span>Rp</span><input id="project-budget" inputMode="numeric" value={dpInput} onChange={e => {const value = e.target.value.replace(/\D/g, ""); setDpInput(value ? Number(value).toLocaleString("id-ID") : ""); setRevisionActive(true);}} placeholder="Tanpa batas anggaran" aria-describedby="budget-help" /></div>
+                    <p id="budget-help">Kosongkan untuk membeli semua material. Jika anggaran terbatas, material struktur diprioritaskan.</p>
+                    <fieldset>
+                      <legend>Cara menerima barang</legend>
+                      {[["auto", "Rekomendasi gudang"], ["pickup", "Ambil sendiri"], ["delivery", "Ajukan pengiriman"]].map(([value,label]) => <label key={value}><input type="radio" name="cara-terima" value={value} checked={deliveryPreference === value} onChange={() => setDeliveryPreference(value)} />{label}</label>)}
+                    </fieldset>
+                    <p>Pengiriman mengikuti ketersediaan armada dan urutan antrean.</p>
+                  </div>}
+                  {quoteStep === 2 && <div className="buy-review">
+                    <p className="buy-help">{customerNameInput.trim() || "Pelanggan"} · {effectiveDeliveryMode}</p>
+                    <h3>Material yang diajukan sekarang</h3>
+                    <ul>{stagingResult.stage1Items.map(it => <li key={it.code}><div><strong>{it.name}</strong><small>{it.qty} {it.unit === "BTG" ? "batang" : "lembar"} × {formatIDR(it.price)}</small></div><strong>{formatIDR(it.subtotal)}</strong></li>)}</ul>
+                    {stagingResult.isStaged && <details><summary>Rencana pembelian berikutnya · {formatIDR(stagingResult.stage2Total)}</summary>
+                      <p>Material ini belum diajukan. Harga dikonfirmasi saat pemesanan berikutnya.</p>
+                      <ul>{stagingResult.stage2Items.map(it => <li key={it.code}><div><strong>{it.name}</strong><small>{it.qty} {it.unit === "BTG" ? "batang" : "lembar"}</small></div><strong>{formatIDR(it.subtotal)}</strong></li>)}</ul></details>}
+                    <button className="buy-link" onClick={() => goToQuoteStep(0)}>Ubah pilihan material</button>
+                  </div>}
+                </section>
+                <aside className="buy-summary" aria-label="Ringkasan pilihan">
+                  <h2>{quoteStep === 2 ? "Total pengajuan" : "Pilihan Anda"}</h2>
+                  {pickedItems.length ? <>
+                    {quoteStep === 0 && <ul className="mini-list">{pickedItems.slice(0,3).map(it => <li key={it.code}><span>{it.name}</span><strong>{selections[it.code]} {it.unit === "BTG" ? "btg" : "lbr"}</strong></li>)}</ul>}
+                    {quoteStep === 0 && pickedItems.length > 3 && <details className="more-lines"><summary>{pickedItems.length - 3} jenis material lainnya</summary><ul className="mini-list">{pickedItems.slice(3).map(it => <li key={it.code}><span>{it.name}</span><strong>{selections[it.code]} {it.unit === "BTG" ? "btg" : "lbr"}</strong></li>)}</ul></details>}
+                    <p className="summary-caption">{quoteStep === 0 ? "Estimasi seluruh material" : "Estimasi pembelian sekarang"}</p>
+                    <strong className="buy-total">{formatIDR(quoteStep === 0 ? stagingResult.totalOrder : stagingResult.stage1Total)}</strong>
+                    {quoteStep > 0 && stagingResult.isStaged && <p className="buy-balance">Pembelian berikutnya <strong>{formatIDR(stagingResult.stage2Total)}</strong></p>}
+                  </> : <div className="basket-empty"><Package /><p>Belum ada material dipilih.</p><small>Gunakan tombol Tambah di katalog.</small></div>}
+                  {budgetInsufficient && quoteStep > 0 && <p role="alert" className="budget-warning">Anggaran belum cukup untuk satu unit material. Sesuaikan anggaran atau pilihan material.</p>}
+                  {quoteStep < 2 ? <button className="buy-primary" disabled={!pickedItems.length || (quoteStep === 1 && budgetInsufficient)} onClick={() => goToQuoteStep(quoteStep + 1)}>{quoteStep === 0 ? "Lanjut ke detail" : "Periksa penawaran"} <span aria-hidden="true">→</span></button> :
+                    <><button className="buy-primary" onClick={handleSubmitStage1ToQueue}>Ajukan ke antrean gudang</button>
+                      <a className="buy-wa" href={`https://wa.me/${CMB_WHATSAPP}?text=${orderWaMessage}`} target="_blank" rel="noopener noreferrer"><MessageSquare />Tanyakan via WhatsApp</a></>}
+                  {quoteStep > 0 && <button className="buy-back" onClick={() => goToQuoteStep(quoteStep - 1)}>Kembali</button>}
+                  <p className="buy-note">{quoteStep === 2 ? "Pengajuan masuk ke antrean simulasi di perangkat ini. Harga dikunci setelah staf menyetujui pesanan dan memastikan stok." : "Harga simulasi per batang atau lembar. Penawaran berlaku satu hari."}</p>
+                  {quoteStep === 2 && <details className="buy-time"><summary>Waktu penyusunan</summary>{formatElapsed(revisionSeconds)}</details>}
+                </aside>
+                {quoteStep === 0 && pickedItems.length > 0 && <div className="mobile-basket"><span>{pickedItems.length} jenis material<strong>{formatIDR(stagingResult.totalOrder)}</strong></span><button className="buy-primary" onClick={() => goToQuoteStep(1)}>Lanjut ke detail →</button></div>}
               </div>
+            </section>
+
             )}
 
             {/* SUB-TAB B: LIVE FCFS QUEUE */}
