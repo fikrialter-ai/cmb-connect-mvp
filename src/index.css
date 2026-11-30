@@ -91,7 +91,12 @@
 .warehouse-footer > div { display: flex; align-items: center; gap: 14px; width: min(100% - 32px,1280px); margin: auto; padding: 18px 0; color: var(--muted); font-size: 12px; }
 .warehouse-photo { width: 76px; height: 48px; object-fit: cover; }
 .warehouse-footer strong { color: var(--ink); }
-.warehouse-footer a { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--blue); }
+.footer-links { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.footer-links a { display: inline-flex; align-items: center; gap: 5px; }
+.footer-primary-link { color: var(--blue); }
+.footer-subtle-link { color: var(--muted); }
+.footer-subtle-link:hover { color: var(--ink); text-decoration: underline; }
+.footer-sep { color: #b6c2c7; }
 @media (max-width: 1023px) {
   .summary-jump { display: inline; }
 }
@@ -108,6 +113,7 @@
   .summary-jump { font-size: 12px; }
   .catalog-heading { align-items: flex-start; flex-wrap: wrap; }
   .warehouse-footer > div { flex-wrap: wrap; }
+  .footer-links { margin-left: 0; width: 100%; }
 
   .site-bar, .workspace { width: calc(100% - 28px); }
   .workspace { padding-block: 14px 28px; }

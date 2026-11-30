@@ -3484,7 +3484,21 @@ export function App() {
         <div>
           <img src={warehousePhoto} className="warehouse-photo" width="76" height="48" alt="Gudang PT Cahaya Mandiri Bajamas" />
           <p><strong>PT Cahaya Mandiri Bajamas</strong><br />Stockist baja konstruksi sejak 1986</p>
-          <a href="https://cmb-company-profile-website.vercel.app/#beranda" target="_blank" rel="noopener noreferrer">Profil perusahaan <ExternalLink /></a>
+          <div className="footer-links">
+            <a className="footer-primary-link" href="https://cmb-company-profile-website.vercel.app/#beranda" target="_blank" rel="noopener noreferrer">Profil perusahaan <ExternalLink /></a>
+            <span className="footer-sep" aria-hidden="true">·</span>
+            {activeTab === "staff" || activeTab === "validation" ? (
+              <a className="footer-subtle-link" href={PORTALS.customer}>Portal Pelanggan</a>
+            ) : (
+              <a className="footer-subtle-link" href={PORTALS.staff}>Akses Staf</a>
+            )}
+            {activeTab !== "demo" && (
+              <>
+                <span className="footer-sep" aria-hidden="true">·</span>
+                <a className="footer-subtle-link" href={PORTALS.demo}>Mode Demo</a>
+              </>
+            )}
+          </div>
         </div>
       </footer>
     </div>
