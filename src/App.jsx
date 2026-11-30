@@ -58,12 +58,6 @@ const RotateCcw = (p) => (
   </SvgIcon>
 );
 
-const Sparkles = (p) => (
-  <SvgIcon {...p}>
-    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-  </SvgIcon>
-);
-
 const Clock = (p) => (
   <SvgIcon {...p}>
     <circle cx="12" cy="12" r="10" />
@@ -607,8 +601,10 @@ const STORAGE_KEYS = {
   syncSettings: "cmb_connect_v2_sync_settings"
 };
 
+const CMB_WHATSAPP = "6282330352424";
+
 const DEFAULT_SYNC_SETTINGS = {
-  picWaNumber: "6281200000000",
+  picWaNumber: CMB_WHATSAPP,
   googleFormUrl: "",
   webhookUrl: ""
 };
@@ -1070,7 +1066,12 @@ export function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === "object") {
-          return { ...DEFAULT_SYNC_SETTINGS, ...parsed };
+          const settings = { ...DEFAULT_SYNC_SETTINGS, ...parsed };
+          const savedNumber = String(settings.picWaNumber || "").replace(/\D/g, "");
+          if (!savedNumber || ["6281200000000", "6281234567890"].includes(savedNumber)) {
+            settings.picWaNumber = CMB_WHATSAPP;
+          }
+          return settings;
         }
       }
     } catch (err) {
@@ -1268,7 +1269,7 @@ export function App() {
     setParserCustomerName("Bengkel Las Jaya Abadi");
     setParserRawText(DEFAULT_PARSER_TEXT);
     setParsedRows(parseRawOrderLines(DEFAULT_PARSER_TEXT, INITIAL_CATALOG));
-    triggerToast("Demo 3 aktif: AI Order Parser 3 pintu mendeteksi baris ambigu (Amber) sebelum ke Accurate.");
+    triggerToast("Contoh nota dimuat. Periksa satuan yang ditandai sebelum melanjutkan.");
   };
 
   const handleResetSandbox = () => {
@@ -1338,7 +1339,7 @@ export function App() {
     return "Ambil Sendiri (Pikap / L300 — Tanpa Min. Order)";
   }, [deliveryPreference, stagingResult]);
 
-  const waDummyMessage = useMemo(() => {
+  const orderWaMessage = useMemo(() => {
     const lines = [
       `Halo Tim Marketing PT CMB, saya ${customerNameInput || "Pelanggan"} ingin mengajukan pesanan Tahap 1:`,
       ...stagingResult.stage1Items.map(
@@ -1960,14 +1961,12 @@ export function App() {
            ------------------------------------------------------------------ */}
         {activeTab === "customer" && (
           <div className="space-y-6">
-            <section className="portal-hero" aria-labelledby="portal-title">
-              <div className="hero-copy">
-                <p className="portal-label">Portal pelanggan <span>/</span> Simulasi</p>
-                <h1 id="portal-title">Rencanakan belanja baja.</h1>
-                <p>Pilih material sesuai dana proyek, lalu pantau kesiapan pesanan dari gudang.</p>
-              </div>
-              <img className="warehouse-photo" src={warehousePhoto} alt="Gudang baja PT Cahaya Mandiri Bajamas" width="800" height="600" />
-            </section>
+            <header className="order-heading">
+              <h1>{customerSubTab === "staging" ? "Permintaan penawaran" : "Status pesanan"}</h1>
+              <p>{customerSubTab === "staging"
+                ? "Simulasi harga baja per batang dan per lembar. Pembelian bebas minimum."
+                : "Cari pesanan untuk melihat posisi antrean dan kesiapan pengambilan atau pengiriman."}</p>
+            </header>
             <div className="customer-tools">
               <div className="work-tabs" aria-label="Layanan pelanggan">
                 <button
@@ -1980,8 +1979,7 @@ export function App() {
                       : "text-slate-700 hover:bg-slate-200/70"
                   }`}
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Smart-Staging</span>
+                  <span>Susun penawaran</span>
                 </button>
                 <button
                   type="button"
@@ -1993,8 +1991,7 @@ export function App() {
                       : "text-slate-700 hover:bg-slate-200/70"
                   }`}
                 >
-                  <Truck className="w-4 h-4" />
-                  <span>Antrean FCFS</span><span className="queue-count">{queue.length}</span>
+                  <span>Antrean gudang</span><span className="queue-count">{queue.length}</span>
                 </button>
               </div>
               {customerSubTab === "staging" && <a className="summary-jump" href="#ringkasan">Lihat ringkasan <span aria-hidden="true">↓</span></a>}
@@ -2004,13 +2001,13 @@ export function App() {
             {customerSubTab === "staging" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-7 space-y-5">
-                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                  <div className="project-form space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="section-title">Kebutuhan proyek</h2>
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#0F172A]">
+                      <div className="revision-clock" title="Target waktu revisi kurang dari 15 menit">
                         <Clock className="w-3.5 h-3.5 text-[#1D4ED8]" />
                         <span>Revisi {formatElapsed(revisionSeconds)}</span>
-                        <span className="text-emerald-700 font-bold">(Target &lt; 15:00)</span>
+
                       </div>
                     </div>
 
@@ -2045,7 +2042,7 @@ export function App() {
                           className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
                         />
                         <p className="text-[11px] text-slate-500 mt-1">
-                          Estimasi DP terbaca: <strong>{formatIDR(numericDp)}</strong> • Tanpa utang/tempo.
+                          {numericDp > 0 ? formatIDR(numericDp) : "Kosongkan untuk menghitung pembayaran penuh."}
                         </p>
                       </div>
                     </div>
@@ -2055,9 +2052,6 @@ export function App() {
                         <label htmlFor="project-materials" className="block text-xs font-semibold text-slate-700">
                           Daftar kebutuhan material
                         </label>
-                        <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                          Harga ilustrasi harian
-                        </span>
                       </div>
                       <textarea
                         rows={2}
@@ -2073,12 +2067,8 @@ export function App() {
                           onClick={handleApplyTextToStaging}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1D4ED8] hover:bg-blue-800 text-white transition-colors cursor-pointer"
                         >
-                          <Sparkles className="w-3.5 h-3.5" />
                           <span>Proses daftar material</span>
                         </button>
-                        <span className="text-[11px] text-slate-500">
-                          Aturan harga: Penawaran non-deal berlaku 1 hari; diikat lebih lama bila deal &amp; stok tersedia.
-                        </span>
                       </div>
                     </div>
 
@@ -2087,10 +2077,10 @@ export function App() {
                         <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
                         <div className="text-xs text-[#0F172A] space-y-1">
                           <p className="font-bold text-amber-900">
-                            Guardrail Pure Stockist Aktif (Terdeteksi: {guardrailStatus.matched.join(", ")})
+                            Permintaan perlu disesuaikan
                           </p>
                           <p className="text-slate-700 leading-relaxed">
-                            PT Cahaya Mandiri Bajamas beroperasi sebagai <strong>pure stockist baja konstruksi</strong> (penjualan utuh per batang 6m/12m atau lembar standar) <strong>tanpa jasa potong/custom cutting</strong> maupun pengadaan non-konstruksi (seperti besi khusus furnitur/meja), agar struktur biaya tetap ramping dan harga tetap bersaing.
+                            Periksa bagian “{guardrailStatus.matched.join(", ")}”. CMB menjual baja konstruksi utuh per batang 6 atau 12 meter dan per lembar standar. Hapus permintaan potong atau material furnitur dari daftar.
                           </p>
                         </div>
                       </div>
@@ -2098,13 +2088,13 @@ export function App() {
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Preferensi Pengambilan / Pengiriman
+                        Cara menerima barang
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {[
-                          { id: "auto", label: "Otomatis Sesuai Volume" },
-                          { id: "pickup", label: "Ambil Sendiri (Pikap)" },
-                          { id: "delivery", label: "Ajukan Kirim Armada" }
+                          { id: "auto", label: "Sesuai jumlah pesanan" },
+                          { id: "pickup", label: "Ambil sendiri" },
+                          { id: "delivery", label: "Minta pengiriman" }
                         ].map((opt) => (
                           <button
                             key={opt.id}
@@ -2121,42 +2111,22 @@ export function App() {
                         ))}
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1.5">
-                        <strong>Catatan Gudang:</strong> Tidak ada batas minimum beli (bebas beli berapapun). Pembelian sedikit ambil sendiri; pembelian lebih banyak dapat mengajukan pengantaran sesuai kondisi armada &amp; antrean FCFS.
+                        Pesanan kecil dapat diambil sendiri. Untuk pesanan besar, staf akan memeriksa ketersediaan armada sesuai urutan antrean.
                       </p>
                     </div>
                   </div>
 
-                  {/* Katalog Lengkap Baja Konstruksi */}
-                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <section className="material-section space-y-4">
+                    <div className="catalog-heading">
                       <div>
-                        <h2 className="text-sm font-bold text-[#0F172A]">
-                          Katalog baja konstruksi <span className="catalog-count">{INITIAL_CATALOG.length} item</span>
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                          Klik + / - untuk simulasi revisi instan. Prioritas 1 (Struktur) diprioritaskan di Tahap 1 saat DP terbatas.
-                        </p>
+                        <h2>Katalog material</h2>
+                        <p>Jika dana terbatas, material struktur masuk tahap pertama.</p>
                       </div>
-                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
-                        Harga ilustrasi harian
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                      {categories.map((cat) => (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setSelectedCategory(cat)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
-                            selectedCategory === cat
-                              ? "bg-[#0F172A] text-white border-[#0F172A]"
-                              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {cat}
-                        </button>
-                      ))}
+                      <label>Jenis material
+                        <select value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>
+                          {categories.map((category) => <option key={category}>{category}</option>)}
+                        </select>
+                      </label>
                     </div>
 
                     <div className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -2173,15 +2143,7 @@ export function App() {
                                 <span className="text-[11px] font-mono font-semibold text-slate-500">
                                   {item.code}
                                 </span>
-                                <span
-                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                                    item.priority === 1
-                                      ? "bg-blue-50 text-[#1D4ED8] border border-blue-200"
-                                      : "bg-slate-100 text-slate-700 border border-slate-200"
-                                  }`}
-                                >
-                                  {item.priority === 1 ? "Prioritas Struktur (Tahap 1)" : "Plat/Pelengkap"}
-                                </span>
+                                <span className="material-kind">{item.priority === 1 ? "Struktur" : "Pelengkap"}</span>
                               </div>
                               <p className="text-xs sm:text-sm font-semibold text-[#0F172A] mt-0.5">
                                 {item.name}
@@ -2218,57 +2180,42 @@ export function App() {
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 </div>
 
                 {/* Kolom Kanan: Hasil Pecah-Tahap & Pengajuan WA/FCFS */}
                 <div className="lg:col-span-5 space-y-5">
                   <div id="ringkasan" className="order-summary bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-base font-bold text-[#0F172A]">
-                        Ringkasan belanja
-                      </h2>
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200">
-                        Bayar lunas
-                      </span>
+                    <div className="estimate-heading">
+                      <h2>Estimasi biaya</h2>
+                      <p>Bayar tahap pertama</p>
+                      <div className="stage-total">{formatIDR(stagingResult.stage1Total)}</div>
                     </div>
-
-                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950 flex items-start gap-2">
-                      <Info className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
-                      <p>
-                        <strong>Penawaran non-deal berlaku 1 hari;</strong> harga dapat diikat lebih lama bila deal &amp; stok tersedia.
-                      </p>
-                    </div>
-
-                    <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs sm:text-sm">
+                    <div className="estimate-ledger">
                       <div className="flex justify-between text-slate-600">
-                        <span>Total Kebutuhan Dipilih ({stagingResult.totalQty} unit)</span>
+                        <span>Nilai seluruh material ({stagingResult.totalQty} unit)</span>
                         <span className="font-semibold text-[#0F172A]">
                           {formatIDR(stagingResult.totalOrder)}
                         </span>
                       </div>
                       <div className="flex justify-between text-slate-600">
-                        <span>Dana DP Siap Hari Ini</span>
+                        <span>Dana tersedia</span>
                         <span className="font-semibold text-[#1D4ED8]">
-                          {numericDp > 0 ? formatIDR(numericDp) : "Bayar Penuh / Belum Diisi"}
+                          {numericDp > 0 ? formatIDR(numericDp) : "Bayar penuh"}
                         </span>
-                      </div>
-                      <div className="stage-total">
-                        <span>Bayar tahap 1</span>
-                        <span className="text-[#1D4ED8]">{formatIDR(stagingResult.stage1Total)}</span>
                       </div>
                       {stagingResult.isStaged && (
                         <div className="flex justify-between text-xs text-slate-600">
-                          <span>Estimasi Tahap 2 (Termin Berikutnya)</span>
+                          <span>Sisa rencana belanja</span>
                           <span className="font-semibold">{formatIDR(stagingResult.stage2Total)}</span>
                         </div>
                       )}
                     </div>
 
-                    <div className="bg-white border-2 border-[#1D4ED8] rounded-xl p-3.5 space-y-2.5">
+                    <div className="estimate-lines space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wide text-[#1D4ED8]">
-                          Tahap 1 — Prioritas Eksekusi Sekarang
+                          Dibeli sekarang
                         </span>
                         <span className="text-xs font-bold text-[#0F172A]">
                           {formatIDR(stagingResult.stage1Total)}
@@ -2298,23 +2245,23 @@ export function App() {
                         </ul>
                       )}
 
-                      <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-600">
-                        <strong>Skema Logistik:</strong> {effectiveDeliveryMode}
+                      <div className="pt-2 text-xs text-slate-600">
+                        <strong>Pengambilan atau pengiriman:</strong> {effectiveDeliveryMode}
                       </div>
                     </div>
 
                     {stagingResult.isStaged && (
-                      <div className="bg-white border border-slate-300 rounded-xl p-3.5 space-y-2">
+                      <div className="estimate-lines space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                            Tahap 2 — Menyusul Saat Termin Cair
+                            Pembelian berikutnya
                           </span>
                           <span className="text-xs font-bold text-slate-700">
                             {formatIDR(stagingResult.stage2Total)}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500">
-                          Disimpan sebagai rencana lanjutan tanpa mengikat harga sebelum transaksi deal &amp; stok tersedia.
+                          Harga tahap berikutnya dikonfirmasi saat pemesanan.
                         </p>
                         <ul className="divide-y divide-slate-100 text-xs">
                           {stagingResult.stage2Items.map((it, idx) => (
@@ -2334,6 +2281,7 @@ export function App() {
                       </div>
                     )}
 
+                    <p className="estimate-terms">Penawaran berlaku satu hari. Harga dapat dikunci setelah pesanan disepakati dan stok tersedia.</p>
                     <div className="space-y-2.5 pt-1">
                       <button
                         type="button"
@@ -2341,23 +2289,19 @@ export function App() {
                         className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                       >
                         <Send className="w-4 h-4" />
-                        <span>Ajukan Tahap 1 ke Antrean FCFS &amp; Staf</span>
+                        <span>Ajukan pesanan tahap pertama</span>
                       </button>
 
                       <a
-                        href={`https://wa.me/6281234567890?text=${waDummyMessage}`}
+                        href={`https://wa.me/${CMB_WHATSAPP}?text=${orderWaMessage}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-2 px-4 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-300 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                       >
                         <MessageSquare className="w-4 h-4 text-[#15803D]" />
-                        <span>Buka Draft Pesan WhatsApp (Nomor Dummy)</span>
+                        <span>Buka penawaran di WhatsApp CMB</span>
                         <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
                       </a>
-
-                      <div className="bg-slate-100 rounded-lg p-2.5 text-[11px] font-mono text-slate-600 break-all">
-                        Preview Link WA: https://wa.me/6281234567890?text={waDummyMessage.slice(0, 80)}...
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -2370,10 +2314,10 @@ export function App() {
                 <div className="lg:col-span-5 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                   <div>
                     <h2 className="text-base font-bold text-[#0F172A]">
-                      Antrean First-Come First-Served (FCFS)
+                      Urutan pemuatan
                     </h2>
                     <p className="text-xs text-slate-600 mt-0.5">
-                      Urutan pemrosesan berjalan berurutan sesuai waktu masuk order.
+                      Pesanan dimuat sesuai waktu masuk.
                     </p>
                   </div>
 
@@ -2456,7 +2400,7 @@ export function App() {
                               {activeOrder.id}
                             </span>
                             <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-[#15803D] border border-emerald-200">
-                              Kartu Kesiapan Aktif
+                              Pesanan terpilih
                             </span>
                           </div>
                           <h3 className="text-lg font-bold text-[#0F172A] mt-2">
@@ -2497,7 +2441,7 @@ export function App() {
                               }
                               className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0F172A] text-white hover:bg-slate-800 cursor-pointer"
                             >
-                              Opsi 1: Tunggu Armada Pengganti
+                              Tunggu armada pengganti
                             </button>
                             <button
                               type="button"
@@ -2508,7 +2452,7 @@ export function App() {
                               }
                               className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0F172A] border border-amber-500 hover:bg-amber-100 cursor-pointer"
                             >
-                              Opsi 2: Sepakati Jadwal Baru via WA
+                              Hubungi staf untuk jadwal baru
                             </button>
                           </div>
                         </div>
@@ -2654,7 +2598,7 @@ export function App() {
                   Operasional gudang
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Menyatukan WA Marketing, WA Pribadi Kakak, dan Walk-In Kertas ke satu antrean &amp; format CSV siap impor Accurate.
+                  Catat pesanan dari WhatsApp dan nota gudang, periksa satuannya, lalu masukkan ke antrean muat.
                 </p>
               </div>
 
@@ -2669,7 +2613,7 @@ export function App() {
                   }`}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
-                  <span>AI Order Parser (3 Pintu)</span>
+                  <span>Catat pesanan</span>
                 </button>
                 <button
                   type="button"
@@ -2681,7 +2625,7 @@ export function App() {
                   }`}
                 >
                   <ClipboardCheck className="w-4 h-4" />
-                  <span>Antrean FCFS, Checklist &amp; Accurate</span>
+                  <span>Antrean dan surat jalan</span>
                 </button>
               </div>
             </div>
@@ -2691,20 +2635,20 @@ export function App() {
                 <div className="lg:col-span-5 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-[#0F172A]">
-                      Input Pesanan Mentah (3 Kanal Masuk)
+                      Pesanan masuk
                     </h2>
                     <button
                       type="button"
                       onClick={handleSimulatePaperNote}
                       className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-amber-50 text-[#0F172A] border border-slate-300 cursor-pointer"
                     >
-                      Simulasi Nota Kertas
+                      Contoh nota
                     </button>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Sumber Pintu Masuk
+                      Asal pesanan
                     </label>
                     <select
                       value={parserChannel}
@@ -2731,7 +2675,7 @@ export function App() {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Tempel Chat WA atau Transkrip Nota Kertas
+                      Isi pesan WhatsApp atau nota
                     </label>
                     <textarea
                       rows={6}
@@ -2746,8 +2690,7 @@ export function App() {
                     onClick={handleRunParser}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Ekstrak Baris Pesanan</span>
+                    <span>Baca rincian pesanan</span>
                   </button>
                 </div>
 
@@ -2755,19 +2698,19 @@ export function App() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-bold text-[#0F172A]">
-                        Hasil Ekstraksi &amp; Verifikasi Staf (Human-in-the-Loop)
+                        Periksa rincian pesanan
                       </h2>
                       <p className="text-xs text-slate-500">
-                        Baris berlatar Amber wajib diperiksa/dikonfirmasi staf sebelum dikunci ke antrean FCFS.
+                        Periksa satuan dan spesifikasi pada baris kuning sebelum memasukkan pesanan ke antrean.
                       </p>
                     </div>
                     {hasUnverifiedParserRows ? (
                       <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-[#D97706] border border-amber-300">
-                        Ada Baris Perlu Cek Satuan Manual
+                        Perlu diperiksa
                       </span>
                     ) : (
                       <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-[#15803D] border border-emerald-200">
-                        Semua Baris Terverifikasi
+                        Semua baris terverifikasi
                       </span>
                     )}
                   </div>
@@ -2892,10 +2835,10 @@ export function App() {
                 <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-[#0F172A]">
-                      Kontrol Antrean Kronologis FCFS, Checklist Gudang &amp; Ekspor Accurate
+                      Daftar muat gudang
                     </h2>
                     <p className="text-xs text-slate-600">
-                      Setiap perubahan status di sini langsung memperbarui tampilan kartu pelanggan pada tab Live FCFS Queue.
+                      Centang setiap tahap setelah selesai. Status akan muncul di portal pelanggan pada perangkat ini.
                     </p>
                   </div>
 
@@ -2975,13 +2918,13 @@ export function App() {
                             </button>
 
                             <a
-                              href={`https://wa.me/6281234567890?text=${waPreviewText}`}
+                              href={`https://wa.me/${CMB_WHATSAPP}?text=${waPreviewText}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-[#0F172A] border border-slate-300"
                             >
                               <MessageSquare className="w-3.5 h-3.5 text-[#15803D]" />
-                              <span>Kirim Status WA (Dummy)</span>
+                              <span>Buka status di WhatsApp CMB</span>
                             </a>
                           </div>
                         </div>
@@ -3158,7 +3101,7 @@ export function App() {
 
               <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4">
                 <p className="text-xs font-semibold text-slate-500">
-                  Rata-Rata Durasi Simulasi Revisi
+                  Rata-rata waktu revisi
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-2xl font-bold text-[#0F172A]">{avgRevisionMinutes} mnt</span>
@@ -3169,7 +3112,7 @@ export function App() {
               </div>
 
               <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4">
-                <p className="text-xs font-semibold text-slate-500">Komposisi Responden Tercatat</p>
+                <p className="text-xs font-semibold text-slate-500">Jumlah responden</p>
                 <div className="flex items-baseline gap-2 mt-1 flex-wrap">
                   <span className="text-2xl font-bold text-[#0F172A]">{surveys.length}</span>
                   <span className="text-xs font-semibold text-[#15803D]">
@@ -3293,7 +3236,7 @@ export function App() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-[#0F172A]">
-                      Form Survei Uji Coba Cepat (3 Pertanyaan)
+                      Survei penggunaan
                     </h2>
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200">
                       Data Lapangan
@@ -3350,7 +3293,7 @@ export function App() {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      2. Jika layanan ini diberikan gratis sebagai pengungkit nilai, seberapa besar pengaruhnya pada pilihan Anda ke PT CMB?
+                      2. Seberapa besar layanan gratis ini memengaruhi keputusan Anda membeli dari CMB?
                     </label>
                     <select
                       value={surveyForm.freeImpact}
@@ -3433,7 +3376,7 @@ export function App() {
                     <div className="flex items-center gap-2">
                       <Settings className="w-4 h-4 text-[#1D4ED8]" />
                       <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
-                        Pengaturan Sinkronisasi Eksternal (Opsional)
+                        Pengaturan pengiriman hasil
                       </span>
                     </div>
                     {showSyncSettings ? (
@@ -3458,11 +3401,11 @@ export function App() {
                               picWaNumber: e.target.value
                             }))
                           }
-                          placeholder="6281200000000"
+                          placeholder={CMB_WHATSAPP}
                           className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-mono text-[#0F172A]"
                         />
                         <p className="text-[11px] text-slate-500 mt-1">
-                          Default dummy <span className="font-mono">6281200000000</span>. Ubah ke nomor WA Anda (format 628...) saat uji coba langsung dengan Alfin/Hadi.
+                          Nomor CMB <span className="font-mono">0823 3035 2424</span>. Gunakan format internasional untuk mengganti penerima hasil survei.
                         </p>
                       </div>
 
@@ -3526,7 +3469,6 @@ export function App() {
                       onClick={handleSimulateCrossDeviceImport}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-blue-50 text-[#1D4ED8] border border-blue-300 transition-colors cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
                       <span>Coba Simulasi Impor Lintas Perangkat</span>
                     </button>
                   </div>
@@ -3561,10 +3503,10 @@ export function App() {
                 <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-[#0F172A]">
-                      Log Umpan Balik Responden ({surveys.length})
+                      Tanggapan responden ({surveys.length})
                     </h2>
                     <span className="text-[11px] text-slate-500">
-                      Klik <strong>Hapus Data Simulasi</strong> di atas sebelum mengambil tangkapan layar akhir Boardroom.
+                      Entri simulasi diberi tanda agar mudah dibedakan dari tanggapan lapangan.
                     </span>
                   </div>
 
@@ -3793,11 +3735,11 @@ export function App() {
         </div>
       )}
 
-      {/* Footer Ringkas */}
-      <footer className="border-t border-slate-200 bg-[#F8FAFC] mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>CMB-Connect 2.0 • MVP Validasi AFL 3 Executive Boardroom — PT Cahaya Mandiri Bajamas</span>
-          <span>Data harga dalam prototipe bersifat ilustrasi harian untuk keperluan pengujian &amp; presentasi.</span>
+      <footer className="warehouse-footer">
+        <div>
+          <img src={warehousePhoto} className="warehouse-photo" width="76" height="48" alt="Gudang PT Cahaya Mandiri Bajamas" />
+          <p><strong>PT Cahaya Mandiri Bajamas</strong><br />Stockist baja konstruksi sejak 1986</p>
+          <a href="https://cmb-company-profile-website.vercel.app/#beranda" target="_blank" rel="noopener noreferrer">Profil perusahaan <ExternalLink /></a>
         </div>
       </footer>
     </div>
