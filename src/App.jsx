@@ -690,11 +690,11 @@ function decodeSurveyPayload(rawInput) {
 }
 
 function buildSurveyDeepLink(encoded) {
-  try {
-    return `${window.location.origin}${window.location.pathname}?survey=${encoded}`;
-  } catch {
-    return `?survey=${encoded}`;
-  }
+  const link = new URL(window.location.href);
+  link.search = "";
+  link.searchParams.set("survey", encoded);
+  link.hash = PORTALS.validation;
+  return link.href;
 }
 
 function sanitizeWaDigits(raw) {
@@ -1045,8 +1045,34 @@ function MaterialQuantity({ value, name, onQuantity }) {
   );
 }
 
+const PORTALS = {
+  customer: "#/pelanggan",
+  staff: "#/staf",
+  validation: "#/staf/validasi",
+  survey: "#/survei",
+  demo: "#/demo"
+};
+
+function readPortal() {
+  return Object.keys(PORTALS).find(key => PORTALS[key] === window.location.hash) || "customer";
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState("customer");
+  const [activeTab, setActiveTab] = useState(readPortal);
+  useEffect(() => {
+    const syncPortal = () => {
+      const next = readPortal();
+      setActiveTab(next);
+      setShowQrModal(false);
+      setShowUrgentModal(false);
+      if (next !== "customer") setSearchOrderQuery("");
+      setLatestSubmission(null);
+      setToastMsg("");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", syncPortal);
+    return () => window.removeEventListener("hashchange", syncPortal);
+  }, []);
   const [customerSubTab, setCustomerSubTab] = useState("staging");
   const [staffSubTab, setStaffSubTab] = useState("parser");
   const [showQrModal, setShowQrModal] = useState(false);
@@ -1164,10 +1190,11 @@ export function App() {
 
       setActiveTab("validation");
 
-      const cleanUrl = `${window.location.origin}${window.location.pathname}${window.location.hash || ""}`;
+      const cleanUrl = window.location.pathname + PORTALS.validation;
       window.history.replaceState({}, document.title, cleanUrl);
     } catch (err) {
       console.error("Gagal mengimpor survei dari URL:", err);
+      window.history.replaceState({}, document.title, window.location.pathname + PORTALS.validation);
       setActiveTab("validation");
       setImportBanner({
         respondent: "Data Tautan Tidak Valid",
@@ -1200,7 +1227,6 @@ export function App() {
   }, [revisionActive, activeTab, customerSubTab]);
 
   // State Portal Pelanggan: Live FCFS Queue & Modal Kondisi Darurat
-  const [selectedOrderId, setSelectedOrderId] = useState("CMB-2611-02");
   const [searchOrderQuery, setSearchOrderQuery] = useState("");
   const [showUrgentModal, setShowUrgentModal] = useState(false);
   const [urgentReasonText, setUrgentReasonText] = useState("");
@@ -1234,7 +1260,7 @@ export function App() {
   // PRESET DEMO 1-KLIK UNTUK PRESENTASI BOARDROOM
   // ==========================================================================
   const applyDemo1Hadi = () => {
-    setActiveTab("customer");
+    window.location.hash = PORTALS.customer;
     setCustomerSubTab("staging");
     setQuoteStep(1);
     setMaterialQuery("");
@@ -1257,10 +1283,9 @@ export function App() {
   };
 
   const applyDemo2Alfin = () => {
-    setActiveTab("customer");
+    window.location.hash = PORTALS.customer;
     setCustomerSubTab("queue");
-    setSelectedOrderId("CMB-2611-02");
-    setSearchOrderQuery("");
+    setSearchOrderQuery("CMB-2611-02");
     setQueue((prev) =>
       prev.map((ord) =>
         ord.id === "CMB-2611-02"
@@ -1282,7 +1307,7 @@ export function App() {
   };
 
   const applyDemo3Staff = () => {
-    setActiveTab("staff");
+    window.location.hash = PORTALS.staff;
     setStaffSubTab("parser");
     setParserChannel("WA Pribadi Kakak");
     setParserCustomerName("Bengkel Las Jaya Abadi");
@@ -1300,7 +1325,6 @@ export function App() {
     }
     setQueue(INITIAL_QUEUE);
     setSurveys(INITIAL_SURVEYS);
-    setSelectedOrderId("CMB-2611-02");
     setSearchOrderQuery("");
     setQuoteStep(0);
     setMaterialQuery("");
@@ -1436,7 +1460,7 @@ export function App() {
     };
 
     setQueue((prev) => [...prev, newOrder]);
-    setSelectedOrderId(newOrderId);
+    setSearchOrderQuery(newOrderId);
     setRevisionActive(false);
     setCustomerSubTab("queue");
     triggerToast(
@@ -1444,20 +1468,7 @@ export function App() {
     );
   };
 
-  const filteredOrders = useMemo(() => {
-    const q = searchOrderQuery.trim().toLowerCase();
-    if (!q) return queue;
-    return queue.filter(
-      (ord) =>
-        ord.id.toLowerCase().includes(q) ||
-        ord.customerName.toLowerCase().includes(q) ||
-        ord.sourceChannel.toLowerCase().includes(q)
-    );
-  }, [queue, searchOrderQuery]);
-
-  const activeOrder = useMemo(() => {
-    return queue.find((o) => o.id === selectedOrderId) || queue[0] || null;
-  }, [queue, selectedOrderId]);
+  const activeOrder = queue.find(order => order.id.toLowerCase() === searchOrderQuery.trim().toLowerCase()) || null;
 
   const activeOrderFcfsIndex = useMemo(() => {
     if (!activeOrder) return 0;
@@ -1558,7 +1569,7 @@ export function App() {
     };
 
     setQueue((prev) => [...prev, newOrder]);
-    setSelectedOrderId(newOrderId);
+
     setStaffSubTab("queue");
     triggerToast(
       `Order ${newOrderId} terverifikasi, harga dikunci, dan masuk antrean FCFS #${queue.length + 1}.`
@@ -1917,6 +1928,251 @@ export function App() {
     [item.name, item.code, ...item.aliases].some(value => value.toLowerCase().includes(searchTerm))
   );
 
+  function renderSurveyForm() {
+    return (
+                <form
+                  onSubmit={handleSurveySubmit}
+                  className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-[#0F172A]">
+                      Survei penggunaan
+                    </h2>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200">
+                      Data Lapangan
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Nama / Inisial Responden
+                      </label>
+                      <input
+                        type="text"
+                        value={surveyForm.respondent}
+                        onChange={(e) =>
+                          setSurveyForm((prev) => ({ ...prev, respondent: e.target.value }))
+                        }
+                        placeholder="Contoh: Pak Hadi / Pak Alfin"
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Segmen / Peran
+                      </label>
+                      <select
+                        value={surveyForm.role}
+                        onChange={(e) =>
+                          setSurveyForm((prev) => ({ ...prev, role: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
+                      >
+                        <option value="Bengkel Las / Non-Pelanggan">Bengkel Las / Non-Pelanggan</option>
+                        <option value="Kontraktor / Pelanggan Lama">Kontraktor / Pelanggan Lama</option>
+                        <option value="Staf / Keluarga Internal">Staf / Keluarga Internal</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      1. Menurut pengalaman Bapak/Ibu, bagaimana pendapat Anda tentang fitur pecah-tahap belanja &amp; kartu status antrean CMB-Connect ini?
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={surveyForm.opinion}
+                      onChange={(e) =>
+                        setSurveyForm((prev) => ({ ...prev, opinion: e.target.value }))
+                      }
+                      placeholder="Catat reaksi, manfaat yang dirasakan, atau catatan perbaikan..."
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      2. Seberapa besar layanan gratis ini memengaruhi keputusan Anda membeli dari CMB?
+                    </label>
+                    <select
+                      value={surveyForm.freeImpact}
+                      onChange={(e) =>
+                        setSurveyForm((prev) => ({ ...prev, freeImpact: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
+                    >
+                      <option value="Sangat mendorong memilih CMB meski selisih harga tipis">
+                        Sangat mendorong memilih CMB meski selisih harga tipis
+                      </option>
+                      <option value="Mendorong memilih CMB jika harga setara">
+                        Mendorong memilih CMB jika harga setara
+                      </option>
+                      <option value="Tetap memilih toko termurah">
+                        Tetap memilih toko termurah
+                      </option>
+                      <option value="Bersedia bayar biaya ekstra khusus untuk kebutuhan kirim darurat">
+                        Bersedia bayar biaya ekstra khusus untuk kebutuhan kirim darurat
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        3. Seberapa mudah digunakan? (Skor 1-5)
+                      </label>
+                      <select
+                        value={surveyForm.easeScore}
+                        onChange={(e) =>
+                          setSurveyForm((prev) => ({
+                            ...prev,
+                            easeScore: parseInt(e.target.value, 10)
+                          }))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
+                      >
+                        <option value={5}>5 — Sangat Mudah</option>
+                        <option value={4}>4 — Mudah</option>
+                        <option value={3}>3 — Cukup</option>
+                        <option value={2}>2 — Kurang Mudah</option>
+                        <option value={1}>1 — Sulit</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Waktu Revisi Observasi (Menit)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        value={surveyForm.revisionMinutes}
+                        onChange={(e) =>
+                          setSurveyForm((prev) => ({
+                            ...prev,
+                            revisionMinutes: parseInt(e.target.value, 10) || 1
+                          }))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold cursor-pointer"
+                  >
+                    Simpan &amp; Buat Tautan Sinkronisasi PIC
+                  </button>
+                </form>
+    );
+  }
+
+  function renderSurveyResult() {
+    return latestSubmission && (
+<div className="bg-white border-2 border-[#1D4ED8] rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200">
+                        Sinkronisasi Lintas Perangkat
+                      </span>
+                      <span className="text-xs font-mono text-slate-500">
+                        {latestSubmission.entry.id}
+                      </span>
+                    </div>
+                    <h2 className="text-base font-bold text-[#0F172A] mt-1">
+                      Hasil Uji Coba Siap Dikirim ke PIC
+                    </h2>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Karena aplikasi berjalan di browser (tanpa database server), kirimkan tautan di bawah ke WhatsApp PIC agar respon <strong>{latestSubmission.entry.respondent}</strong> (Skor {latestSubmission.entry.easeScore}/5) otomatis masuk ke rekap laptop saat dibuka.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLatestSubmission(null)}
+                    className="text-slate-400 hover:text-[#0F172A] cursor-pointer"
+                    aria-label="Tutup kartu kirim PIC"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {latestSubmission.webhookStatus !== "idle" && (
+                  <div
+                    className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2 border ${
+                      latestSubmission.webhookStatus === "success"
+                        ? "bg-emerald-50 border-emerald-200 text-[#15803D]"
+                        : latestSubmission.webhookStatus === "error"
+                        ? "bg-amber-50 border-amber-300 text-amber-950"
+                        : "bg-slate-50 border-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {latestSubmission.webhookStatus === "success" ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : latestSubmission.webhookStatus === "error" ? (
+                      <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
+                    ) : (
+                      <Clock className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{latestSubmission.webhookMessage}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <a
+                    href={latestSubmission.waLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-green-800 text-white text-xs sm:text-sm font-bold transition-colors"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    <span>Kirim Hasil via WhatsApp</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyText(latestSubmission.syncUrl, "Tautan sinkronisasi")
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    <Link2 className="w-4 h-4" />
+                    <span>Salin Tautan Sinkronisasi</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyText(latestSubmission.encoded, "Kode impor")
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-slate-100 text-[#0F172A] border border-slate-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    <Copy className="w-4 h-4 text-slate-600" />
+                    <span>Salin Kode Impor</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px] font-mono">
+                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2.5 break-all text-slate-600">
+                    <span className="block font-sans font-bold text-slate-700 mb-0.5">
+                      Tautan Auto-Import (?survey=...):
+                    </span>
+                    {latestSubmission.syncUrl}
+                  </div>
+                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2.5 break-all text-slate-600">
+                    <span className="block font-sans font-bold text-slate-700 mb-0.5">
+                      Kode Impor (UTF-8 Base64):
+                    </span>
+                    {latestSubmission.encoded}
+                  </div>
+                </div>
+              </div>
+    );
+  }
+
   return (
     <div className="cmb-app min-h-screen flex flex-col">
       <header className="site-header">
@@ -1924,35 +2180,20 @@ export function App() {
           <a className="brand" href="https://cmb-company-profile-website.vercel.app/#beranda"
             target="_blank" rel="noopener noreferrer" aria-label="Buka website PT Cahaya Mandiri Bajamas">
             <img src={cmbLogo} alt="" width="64" height="30" />
-            <span className="brand-type">CMB Connect<small>PT Cahaya Mandiri Bajamas</small></span>
+            <span className="brand-type">CMB Connect<small>{activeTab === "staff" || activeTab === "validation" ? "Marketing & gudang" : "PT Cahaya Mandiri Bajamas"}</small></span>
           </a>
-          <nav className="role-nav" aria-label="Ruang kerja">
-            {[
-              ["customer", "Portal Pelanggan"],
-              ["staff", "Dashboard Staf"],
-              ["validation", "Validasi & Metrik"]
-            ].map(([id, label]) => (
-              <button type="button" key={id} aria-current={activeTab === id ? "page" : undefined}
-                onClick={() => setActiveTab(id)}>{label}</button>
-            ))}
-          </nav>
-          <div className="header-actions">
-            <button type="button" className="utility-button" onClick={() => setShowQrModal(true)}>
-              <QrCode /> QR Gudang
-            </button>
-            <details className="demo-menu">
-              <summary className="utility-button">Demo <ChevronDown /></summary>
-              <div className="demo-options" onClick={(event) => {
-                if (event.target.closest("button")) event.currentTarget.parentElement.open = false;
-              }}>
-                <p>Simulasi sandbox</p>
-                <button type="button" onClick={applyDemo1Hadi}>Hadi · Belanja bertahap</button>
-                <button type="button" onClick={applyDemo2Alfin}>Alfin · Kendala armada</button>
-                <button type="button" onClick={applyDemo3Staff}>Staf · Input pesanan</button>
-                <button type="button" className="reset-demo" onClick={handleResetSandbox}><RotateCcw /> Reset sandbox</button>
-              </div>
-            </details>
-          </div>
+          {(activeTab === "staff" || activeTab === "validation") && <>
+            <nav className="role-nav internal-nav" aria-label="Ruang marketing">
+              <a href={PORTALS.staff} aria-current={activeTab === "staff" ? "page" : undefined}>Pesanan &amp; gudang</a>
+              <a href={PORTALS.validation} aria-current={activeTab === "validation" ? "page" : undefined}>Validasi &amp; metrik</a>
+            </nav>
+            <div className="header-actions">
+              <button type="button" className="utility-button" onClick={() => setShowQrModal(true)}><QrCode /> QR Gudang</button>
+              <a className="utility-button" href={PORTALS.demo}>Demo</a>
+            </div>
+          </>}
+          {activeTab === "customer" && <a className="portal-feedback" href={PORTALS.survey}>Beri masukan</a>}
+          {activeTab === "survey" && <a className="portal-feedback" href={PORTALS.customer}>Kembali ke pelanggan</a>}
         </div>
       </header>
 
@@ -1980,6 +2221,27 @@ export function App() {
           KONTEN UTAMA BERDASARKAN TAB AKTIF
          ==================================================================== */}
       <main className="workspace flex-1 w-full mx-auto">
+        {activeTab === "demo" && <section className="demo-directory">
+          <h1>Demo CMB Connect</h1>
+          <p>Pilih tampilan yang ingin ditunjukkan saat presentasi.</p>
+          <div className="demo-links">
+            <a href={PORTALS.customer}><strong>Portal pelanggan</strong><span>Susun penawaran dan lacak pesanan.</span></a>
+            <a href={PORTALS.staff}><strong>Marketing &amp; gudang</strong><span>Periksa pesanan, atur antrean, dan ekspor data.</span></a>
+            <a href={PORTALS.survey}><strong>Survei pelanggan</strong><span>Isi dan kirim tanggapan uji coba.</span></a>
+          </div>
+          <h2>Contoh untuk presentasi</h2>
+          <div className="demo-cases">
+            <button type="button" onClick={applyDemo1Hadi}>Hadi · Belanja sesuai anggaran</button>
+            <button type="button" onClick={applyDemo2Alfin}>Alfin · Kendala armada</button>
+            <button type="button" onClick={applyDemo3Staff}>Marketing · Periksa nota</button>
+            <button type="button" onClick={handleResetSandbox}>Reset simulasi</button>
+          </div>
+        </section>}
+        {activeTab === "survey" && <section className="respondent-survey space-y-5">
+          <h1>Masukan pelanggan</h1>
+          {renderSurveyResult()}
+          {renderSurveyForm()}
+        </section>}
         {/* ------------------------------------------------------------------
             TAB 1: PORTAL PELANGGAN
            ------------------------------------------------------------------ */}
@@ -2097,79 +2359,12 @@ export function App() {
             {customerSubTab === "queue" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-5 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-                  <div>
-                    <h2 className="text-base font-bold text-[#0F172A]">
-                      Urutan pemuatan
-                    </h2>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      Pesanan dimuat sesuai waktu masuk.
-                    </p>
-                  </div>
-
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchOrderQuery}
-                      onChange={(e) => setSearchOrderQuery(e.target.value)}
-                      placeholder="Cari kode order (CMB-2611-02) atau nama..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
-                    />
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {filteredOrders.map((ord, index) => {
-                      const isSelected = activeOrder && activeOrder.id === ord.id;
-                      const doneCount = Object.values(ord.steps).filter(Boolean).length;
-                      return (
-                        <button
-                          key={ord.id}
-                          type="button"
-                          onClick={() => setSelectedOrderId(ord.id)}
-                          className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                            isSelected
-                              ? "bg-white border-[#1D4ED8] ring-1 ring-[#1D4ED8]"
-                              : "bg-white border-slate-200 hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200">
-                                Antrean #{index + 1}
-                              </span>
-                              <span className="text-xs font-mono font-bold text-[#0F172A]">
-                                {ord.id}
-                              </span>
-                            </div>
-                            <span className="text-xs font-semibold text-slate-500">
-                              {doneCount}/4 Tahap
-                            </span>
-                          </div>
-                          <p className="text-sm font-semibold text-[#0F172A] mt-1.5">
-                            {ord.customerName}
-                          </p>
-                          <div className="flex items-center justify-between gap-2 mt-1.5 flex-wrap">
-                            <span className="text-[11px] text-slate-500">{ord.deliveryType}</span>
-                            {ord.fleetIssue && (
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-[#D97706] border border-amber-300">
-                                Kendala Armada
-                              </span>
-                            )}
-                            {ord.urgentRequest?.status === "pending" && (
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300">
-                                Menunggu PIC Darurat
-                              </span>
-                            )}
-                            {ord.urgentRequest?.status === "approved" && (
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200">
-                                Prioritas Darurat Disetujui
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <label htmlFor="lookup-code" className="font-semibold">Kode pesanan</label>
+                  <p className="text-sm text-slate-600">Masukkan kode lengkap yang diberikan saat pengajuan.</p>
+                  <input id="lookup-code" value={searchOrderQuery} onChange={event => setSearchOrderQuery(event.target.value)}
+                    autoComplete="off" spellCheck={false} placeholder="Kode pesanan Anda"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                  {searchOrderQuery.trim() && !activeOrder && <p role="status" className="text-sm text-slate-600">Pesanan belum ditemukan di perangkat ini. Periksa kembali kodenya.</p>}
                 </div>
 
                 <div className="lg:col-span-7">
@@ -2911,246 +3106,11 @@ export function App() {
               </div>
             </div>
 
-            {latestSubmission && (
-              <div className="bg-white border-2 border-[#1D4ED8] rounded-2xl p-4 sm:p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200">
-                        Sinkronisasi Lintas Perangkat
-                      </span>
-                      <span className="text-xs font-mono text-slate-500">
-                        {latestSubmission.entry.id}
-                      </span>
-                    </div>
-                    <h2 className="text-base font-bold text-[#0F172A] mt-1">
-                      Hasil Uji Coba Siap Dikirim ke PIC
-                    </h2>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      Karena aplikasi berjalan di browser (tanpa database server), kirimkan tautan di bawah ke WhatsApp PIC agar respon <strong>{latestSubmission.entry.respondent}</strong> (Skor {latestSubmission.entry.easeScore}/5) otomatis masuk ke rekap laptop saat dibuka.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setLatestSubmission(null)}
-                    className="text-slate-400 hover:text-[#0F172A] cursor-pointer"
-                    aria-label="Tutup kartu kirim PIC"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {latestSubmission.webhookStatus !== "idle" && (
-                  <div
-                    className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2 border ${
-                      latestSubmission.webhookStatus === "success"
-                        ? "bg-emerald-50 border-emerald-200 text-[#15803D]"
-                        : latestSubmission.webhookStatus === "error"
-                        ? "bg-amber-50 border-amber-300 text-amber-950"
-                        : "bg-slate-50 border-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {latestSubmission.webhookStatus === "success" ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    ) : latestSubmission.webhookStatus === "error" ? (
-                      <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
-                    ) : (
-                      <Clock className="w-4 h-4 shrink-0" />
-                    )}
-                    <span>{latestSubmission.webhookMessage}</span>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <a
-                    href={latestSubmission.waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#15803D] hover:bg-green-800 text-white text-xs sm:text-sm font-bold transition-colors"
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                    <span>Kirim Hasil via WhatsApp</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopyText(latestSubmission.syncUrl, "Tautan sinkronisasi")
-                    }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
-                  >
-                    <Link2 className="w-4 h-4" />
-                    <span>Salin Tautan Sinkronisasi</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopyText(latestSubmission.encoded, "Kode impor")
-                    }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-slate-100 text-[#0F172A] border border-slate-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
-                  >
-                    <Copy className="w-4 h-4 text-slate-600" />
-                    <span>Salin Kode Impor</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px] font-mono">
-                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2.5 break-all text-slate-600">
-                    <span className="block font-sans font-bold text-slate-700 mb-0.5">
-                      Tautan Auto-Import (?survey=...):
-                    </span>
-                    {latestSubmission.syncUrl}
-                  </div>
-                  <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2.5 break-all text-slate-600">
-                    <span className="block font-sans font-bold text-slate-700 mb-0.5">
-                      Kode Impor (UTF-8 Base64):
-                    </span>
-                    {latestSubmission.encoded}
-                  </div>
-                </div>
-              </div>
-            )}
+            {renderSurveyResult()}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-5 space-y-5">
-                <form
-                  onSubmit={handleSurveySubmit}
-                  className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold text-[#0F172A]">
-                      Survei penggunaan
-                    </h2>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-[#15803D] border border-emerald-200">
-                      Data Lapangan
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Nama / Inisial Responden
-                      </label>
-                      <input
-                        type="text"
-                        value={surveyForm.respondent}
-                        onChange={(e) =>
-                          setSurveyForm((prev) => ({ ...prev, respondent: e.target.value }))
-                        }
-                        placeholder="Contoh: Pak Hadi / Pak Alfin"
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Segmen / Peran
-                      </label>
-                      <select
-                        value={surveyForm.role}
-                        onChange={(e) =>
-                          setSurveyForm((prev) => ({ ...prev, role: e.target.value }))
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
-                      >
-                        <option value="Bengkel Las / Non-Pelanggan">Bengkel Las / Non-Pelanggan</option>
-                        <option value="Kontraktor / Pelanggan Lama">Kontraktor / Pelanggan Lama</option>
-                        <option value="Staf / Keluarga Internal">Staf / Keluarga Internal</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      1. Menurut pengalaman Bapak/Ibu, bagaimana pendapat Anda tentang fitur pecah-tahap belanja &amp; kartu status antrean CMB-Connect ini?
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={surveyForm.opinion}
-                      onChange={(e) =>
-                        setSurveyForm((prev) => ({ ...prev, opinion: e.target.value }))
-                      }
-                      placeholder="Catat reaksi, manfaat yang dirasakan, atau catatan perbaikan..."
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      2. Seberapa besar layanan gratis ini memengaruhi keputusan Anda membeli dari CMB?
-                    </label>
-                    <select
-                      value={surveyForm.freeImpact}
-                      onChange={(e) =>
-                        setSurveyForm((prev) => ({ ...prev, freeImpact: e.target.value }))
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
-                    >
-                      <option value="Sangat mendorong memilih CMB meski selisih harga tipis">
-                        Sangat mendorong memilih CMB meski selisih harga tipis
-                      </option>
-                      <option value="Mendorong memilih CMB jika harga setara">
-                        Mendorong memilih CMB jika harga setara
-                      </option>
-                      <option value="Tetap memilih toko termurah">
-                        Tetap memilih toko termurah
-                      </option>
-                      <option value="Bersedia bayar biaya ekstra khusus untuk kebutuhan kirim darurat">
-                        Bersedia bayar biaya ekstra khusus untuk kebutuhan kirim darurat
-                      </option>
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        3. Seberapa mudah digunakan? (Skor 1-5)
-                      </label>
-                      <select
-                        value={surveyForm.easeScore}
-                        onChange={(e) =>
-                          setSurveyForm((prev) => ({
-                            ...prev,
-                            easeScore: parseInt(e.target.value, 10)
-                          }))
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
-                      >
-                        <option value={5}>5 — Sangat Mudah</option>
-                        <option value={4}>4 — Mudah</option>
-                        <option value={3}>3 — Cukup</option>
-                        <option value={2}>2 — Kurang Mudah</option>
-                        <option value={1}>1 — Sulit</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Waktu Revisi Observasi (Menit)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={60}
-                        value={surveyForm.revisionMinutes}
-                        onChange={(e) =>
-                          setSurveyForm((prev) => ({
-                            ...prev,
-                            revisionMinutes: parseInt(e.target.value, 10) || 1
-                          }))
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold cursor-pointer"
-                  >
-                    Simpan &amp; Buat Tautan Sinkronisasi PIC
-                  </button>
-                </form>
+                {renderSurveyForm()}
 
                 <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl overflow-hidden">
                   <button
