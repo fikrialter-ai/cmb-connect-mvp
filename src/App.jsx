@@ -1366,16 +1366,16 @@ export function App() {
 
   const effectiveDeliveryMode = useMemo(() => {
     if (deliveryPreference === "pickup") {
-      return "Ambil Sendiri (Pikap / L300 — Tanpa Min. Order)";
+      return "Ambil Sendiri (Pikap / L300, Tanpa Min. Order)";
     }
     if (deliveryPreference === "delivery") {
       return "Ajukan Pengantaran Armada CMB (Tergantung Kondisi & Antrean FCFS)";
     }
     const stage1Qty = stagingResult.stage1Items.reduce((s, it) => s + it.qty, 0);
     if (stagingResult.stage1Total >= 15000000 || stage1Qty >= 25) {
-      return "Ajukan Pengantaran Armada CMB (Volume Partai Besar — Tergantung Kondisi)";
+      return "Ajukan Pengantaran Armada CMB (Volume Partai Besar, Tergantung Kondisi)";
     }
-    return "Ambil Sendiri (Pikap / L300 — Tanpa Min. Order)";
+    return "Ambil Sendiri (Pikap / L300, Tanpa Min. Order)";
   }, [deliveryPreference, stagingResult]);
 
   const orderWaMessage = useMemo(() => {
@@ -2322,15 +2322,110 @@ export function App() {
                     </fieldset>
                     <p>Pengiriman mengikuti ketersediaan armada dan urutan antrean.</p>
                   </div>}
-                  {quoteStep === 2 && <div className="buy-review">
-                    <p className="buy-help">{customerNameInput.trim() || "Pelanggan"} · {effectiveDeliveryMode}</p>
-                    <h3>Material yang diajukan sekarang</h3>
-                    <ul>{stagingResult.stage1Items.map(it => <li key={it.code}><div><strong>{it.name}</strong><small>{it.qty} {it.unit === "BTG" ? "batang" : "lembar"} × {formatIDR(it.price)}</small></div><strong>{formatIDR(it.subtotal)}</strong></li>)}</ul>
-                    {stagingResult.isStaged && <details><summary>Rencana pembelian berikutnya · {formatIDR(stagingResult.stage2Total)}</summary>
-                      <p>Material ini belum diajukan. Harga dikonfirmasi saat pemesanan berikutnya.</p>
-                      <ul>{stagingResult.stage2Items.map(it => <li key={it.code}><div><strong>{it.name}</strong><small>{it.qty} {it.unit === "BTG" ? "batang" : "lembar"}</small></div><strong>{formatIDR(it.subtotal)}</strong></li>)}</ul></details>}
-                    <button className="buy-link" onClick={() => goToQuoteStep(0)}>Ubah pilihan material</button>
-                  </div>}
+                  {quoteStep === 2 && (() => {
+                    const stage1Units = stagingResult.stage1Items.reduce((sum, it) => sum + it.qty, 0);
+                    const stage2Units = stagingResult.stage2Items.reduce((sum, it) => sum + it.qty, 0);
+                    const isDelivery = effectiveDeliveryMode.startsWith("Ajukan Pengantaran");
+                    return (
+                      <div className="buy-review">
+                        <div className="review-meta" aria-label="Ringkasan detail pesanan">
+                          <dl className="review-meta-grid">
+                            <div>
+                              <dt>Pemesan / proyek</dt>
+                              <dd>{customerNameInput.trim() || "Pelanggan umum"}</dd>
+                            </div>
+                            <div>
+                              <dt>Penerimaan barang</dt>
+                              <dd>
+                                {isDelivery ? "Pengantaran armada CMB" : "Ambil sendiri di gudang"}
+                                <small>{isDelivery ? "Mengikuti kondisi armada & urutan antrean" : "Pikap / L300, bebas minimum beli"}</small>
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>Skema pembelian</dt>
+                              <dd>
+                                {stagingResult.isStaged ? "Bertahap sesuai anggaran" : "Pembelian penuh"}
+                                <small>{stagingResult.isStaged ? `Anggaran sekarang ${formatIDR(numericDp)}` : "Seluruh material diajukan sekaligus"}</small>
+                              </dd>
+                            </div>
+                          </dl>
+                          <button type="button" className="review-edit-meta" onClick={() => goToQuoteStep(1)}>
+                            Ubah detail
+                          </button>
+                        </div>
+
+                        <div className="review-sheet">
+                          <div className="review-sheet-head">
+                            <div>
+                              <h3>Material yang diajukan sekarang</h3>
+                              <p>Masuk ke antrean gudang setelah dikirim. Harga dikunci begitu staf memverifikasi stok.</p>
+                            </div>
+                            <span className="review-count">{stagingResult.stage1Items.length} jenis · {stage1Units} unit</span>
+                          </div>
+                          <ul className="review-lines">
+                            {stagingResult.stage1Items.map(it => (
+                              <li key={it.code}>
+                                <div>
+                                  <strong>{it.name}</strong>
+                                  <small>{it.qty} {it.unit === "BTG" ? "batang" : "lembar"} × {formatIDR(it.price)}</small>
+                                </div>
+                                <strong>{formatIDR(it.subtotal)}</strong>
+                              </li>
+                            ))}
+                          </ul>
+                          {(stagingResult.isStaged || stagingResult.stage1Items.length > 1) && (
+                            <div className="review-subtotal">
+                              <span>Subtotal diajukan sekarang</span>
+                              <strong>{formatIDR(stagingResult.stage1Total)}</strong>
+                            </div>
+                          )}
+                        </div>
+
+                        {stagingResult.isStaged && (
+                          <details className="deferred-plan">
+                            <summary className="deferred-trigger">
+                              <div className="deferred-heading">
+                                <span className="deferred-title">Rencana pembelian berikutnya</span>
+                                <span className="deferred-sub">
+                                  {stagingResult.stage2Items.length} jenis material ({stage2Units} unit) · Belum diajukan hari ini
+                                </span>
+                              </div>
+                              <div className="deferred-aside">
+                                <strong className="deferred-amount">{formatIDR(stagingResult.stage2Total)}</strong>
+                                <span className="deferred-toggle">
+                                  <span className="when-closed">Lihat rincian</span>
+                                  <span className="when-open">Tutup rincian</span>
+                                  <ChevronDown className="deferred-chevron" />
+                                </span>
+                              </div>
+                            </summary>
+                            <div className="deferred-body">
+                              <p className="deferred-note">
+                                Material di bawah disimpan untuk tahap berikutnya saat dana siap. Harga akan dikonfirmasi ulang mengikuti pasar saat pemesanan baru.
+                              </p>
+                              <ul className="deferred-lines">
+                                {stagingResult.stage2Items.map(it => (
+                                  <li key={it.code}>
+                                    <div>
+                                      <strong>{it.name}</strong>
+                                      <small>{it.qty} {it.unit === "BTG" ? "batang" : "lembar"} × {formatIDR(it.price)} (estimasi hari ini)</small>
+                                    </div>
+                                    <strong>{formatIDR(it.subtotal)}</strong>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </details>
+                        )}
+
+                        <div className="review-actions">
+                          <button type="button" className="buy-secondary" onClick={() => goToQuoteStep(0)}>
+                            Ubah pilihan material
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </section>
                 <aside className="buy-summary" aria-label="Ringkasan pilihan">
                   <h2>{quoteStep === 2 ? "Total pengajuan" : "Pilihan Anda"}</h2>
@@ -2339,15 +2434,15 @@ export function App() {
                     {quoteStep === 0 && pickedItems.length > 3 && <details className="more-lines"><summary>{pickedItems.length - 3} jenis material lainnya</summary><ul className="mini-list">{pickedItems.slice(3).map(it => <li key={it.code}><span>{it.name}</span><strong>{selections[it.code]} {it.unit === "BTG" ? "btg" : "lbr"}</strong></li>)}</ul></details>}
                     <p className="summary-caption">{quoteStep === 0 ? "Estimasi seluruh material" : "Estimasi pembelian sekarang"}</p>
                     <strong className="buy-total">{formatIDR(quoteStep === 0 ? stagingResult.totalOrder : stagingResult.stage1Total)}</strong>
-                    {quoteStep > 0 && stagingResult.isStaged && <p className="buy-balance">Pembelian berikutnya <strong>{formatIDR(stagingResult.stage2Total)}</strong></p>}
+                    {quoteStep > 0 && stagingResult.isStaged && <p className="buy-balance"><span>Rencana berikutnya</span><strong>{formatIDR(stagingResult.stage2Total)}</strong></p>}
                   </> : <div className="basket-empty"><Package /><p>Belum ada material dipilih.</p><small>Gunakan tombol Tambah di katalog.</small></div>}
                   {budgetInsufficient && quoteStep > 0 && <p role="alert" className="budget-warning">Anggaran belum cukup untuk satu unit material. Sesuaikan anggaran atau pilihan material.</p>}
-                  {quoteStep < 2 ? <button className="buy-primary" disabled={!pickedItems.length || (quoteStep === 1 && budgetInsufficient)} onClick={() => goToQuoteStep(quoteStep + 1)}>{quoteStep === 0 ? "Lanjut ke detail" : "Periksa penawaran"} <span aria-hidden="true">→</span></button> :
-                    <><button className="buy-primary" onClick={handleSubmitStage1ToQueue}>Ajukan ke antrean gudang</button>
+                  {quoteStep < 2 ? <button type="button" className="buy-primary" disabled={!pickedItems.length || (quoteStep === 1 && budgetInsufficient)} onClick={() => goToQuoteStep(quoteStep + 1)}>{quoteStep === 0 ? "Lanjut ke detail" : "Periksa penawaran"} <span aria-hidden="true">→</span></button> :
+                    <><button type="button" className="buy-primary" onClick={handleSubmitStage1ToQueue}>Ajukan ke antrean gudang</button>
                       <a className="buy-wa" href={`https://wa.me/${CMB_WHATSAPP}?text=${orderWaMessage}`} target="_blank" rel="noopener noreferrer"><MessageSquare />Tanyakan via WhatsApp</a></>}
-                  {quoteStep > 0 && <button className="buy-back" onClick={() => goToQuoteStep(quoteStep - 1)}>Kembali</button>}
+                  {quoteStep > 0 && <button type="button" className="buy-back" onClick={() => goToQuoteStep(quoteStep - 1)}>Kembali</button>}
                   <p className="buy-note">{quoteStep === 2 ? "Pengajuan masuk ke antrean simulasi di perangkat ini. Harga dikunci setelah staf menyetujui pesanan dan memastikan stok." : "Harga simulasi per batang atau lembar. Penawaran berlaku satu hari."}</p>
-                  {quoteStep === 2 && <details className="buy-time"><summary>Waktu penyusunan</summary>{formatElapsed(revisionSeconds)}</details>}
+                  {quoteStep === 2 && <div className="buy-time-row"><span>Waktu penyusunan</span><strong>{formatElapsed(revisionSeconds)}</strong></div>}
                 </aside>
                 {quoteStep === 0 && pickedItems.length > 0 && <div className="mobile-basket"><span>{pickedItems.length} jenis material<strong>{formatIDR(stagingResult.totalOrder)}</strong></span><button className="buy-primary" onClick={() => goToQuoteStep(1)}>Lanjut ke detail →</button></div>}
               </div>
