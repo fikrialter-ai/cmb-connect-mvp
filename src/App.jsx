@@ -1,6 +1,18 @@
 import React, { useState, useEffect, useMemo } from "react";
 import cmbLogo from "./assets/cmb-logo.jpeg";
 import warehousePhoto from "./assets/cmb-warehouse.webp";
+import {
+  INITIAL_CUSTOMERS,
+  loadStoredCustomers,
+  saveStoredCustomers,
+  loadActiveCustomerSession,
+  saveActiveCustomerSession,
+  clearCustomerSandboxStorage,
+  upsertCustomerIdentity,
+  markCustomerOrderSubmitted
+} from "./customer-data/customerStorage";
+import { CustomerLoginModal } from "./customer-data/CustomerLoginModal";
+import { CustomerDirectoryPanel } from "./customer-data/CustomerDirectoryPanel";
 
 /**
  * ============================================================================
@@ -1132,6 +1144,19 @@ export function App() {
   const [manualImportInput, setManualImportInput] = useState("");
   const [showSyncSettings, setShowSyncSettings] = useState(false);
 
+  const [customers, setCustomers] = useState(loadStoredCustomers);
+  const [activeCustomer, setActiveCustomer] = useState(loadActiveCustomerSession);
+  const [showCustomerLoginModal, setShowCustomerLoginModal] = useState(false);
+  const [pendingReviewAfterLogin, setPendingReviewAfterLogin] = useState(false);
+
+  useEffect(() => {
+    saveStoredCustomers(customers);
+  }, [customers]);
+
+  useEffect(() => {
+    saveActiveCustomerSession(activeCustomer);
+  }, [activeCustomer]);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(queue));
@@ -1265,7 +1290,8 @@ export function App() {
     setQuoteStep(1);
     setMaterialQuery("");
     setSelectedCategory("Semua");
-    setCustomerNameInput("Hadi — Bengkel Las Mandiri");
+    setActiveCustomer(null);
+    setCustomerNameInput("Hadi, Bengkel Las Mandiri");
     const textHadi =
       "Pipa kotak 40x40 2mm 16 btg, Besi siku 40x40 10 btg, Plat hitam 2.0mm 5 lbr, Plat strip 30x3 8 btg";
     setQuickTextInput(textHadi);
@@ -1323,6 +1349,11 @@ export function App() {
     } catch (err) {
       console.error("Gagal membersihkan localStorage:", err);
     }
+    clearCustomerSandboxStorage();
+    setCustomers(INITIAL_CUSTOMERS);
+    setActiveCustomer(null);
+    setShowCustomerLoginModal(false);
+    setPendingReviewAfterLogin(false);
     setQueue(INITIAL_QUEUE);
     setSurveys(INITIAL_SURVEYS);
     setSearchOrderQuery("");
@@ -1379,8 +1410,11 @@ export function App() {
   }, [deliveryPreference, stagingResult]);
 
   const orderWaMessage = useMemo(() => {
+    const senderLabel = activeCustomer
+      ? `${activeCustomer.name}${activeCustomer.companyName ? ` (${activeCustomer.companyName})` : ""} - WA ${activeCustomer.phone}`
+      : customerNameInput || "Pelanggan";
     const lines = [
-      `Halo Tim Marketing PT CMB, saya ${customerNameInput || "Pelanggan"} ingin mengajukan pesanan Tahap 1:`,
+      `Halo Tim Marketing PT CMB, saya ${senderLabel} ingin mengajukan pesanan Tahap 1:`,
       ...stagingResult.stage1Items.map(
         (it) => `- ${it.name}: ${it.qty} ${it.unit} (${formatIDR(it.subtotal)})`
       ),
@@ -1389,7 +1423,7 @@ export function App() {
       `Catatan: Penawaran non-deal berlaku 1 hari; harga diikat bila deal & stok tersedia.`
     ];
     return encodeURIComponent(lines.join("\n"));
-  }, [customerNameInput, stagingResult, effectiveDeliveryMode]);
+  }, [activeCustomer, customerNameInput, stagingResult, effectiveDeliveryMode]);
 
   const handleApplyTextToStaging = () => {
     const parsed = parseFreeTextToSelections(quickTextInput, INITIAL_CATALOG);
@@ -1416,14 +1450,72 @@ export function App() {
     });
   }
 
-  function goToQuoteStep(step) {
-    setQuoteStep(step);
+  function focusQuoteStepHeading() {
     requestAnimationFrame(() => {
       const title = document.getElementById("buy-step-title");
       title?.focus({ preventScroll: true });
       title?.scrollIntoView({ block: "start" });
     });
   }
+
+  function goToQuoteStep(step) {
+    if (step === 2 && !activeCustomer) {
+      setPendingReviewAfterLogin(true);
+      setShowCustomerLoginModal(true);
+      return;
+    }
+    if (step === 2 && activeCustomer) {
+      const { customer, customers: nextList } = upsertCustomerIdentity(customers, {
+        name: activeCustomer.name,
+        phone: activeCustomer.phone,
+        companyName: activeCustomer.companyName,
+        segment: activeCustomer.segment,
+        estimateTotal: stagingResult.stage1Total
+      });
+      setCustomers(nextList);
+      setActiveCustomer(customer);
+    }
+    setQuoteStep(step);
+    focusQuoteStepHeading();
+  }
+
+  const handleCustomerLoginSuccess = (formData) => {
+    const { customer, customers: nextList, isReturning } = upsertCustomerIdentity(customers, {
+      ...formData,
+      estimateTotal: stagingResult.stage1Total
+    });
+    setCustomers(nextList);
+    setActiveCustomer(customer);
+    if (!customerNameInput.trim()) {
+      setCustomerNameInput(
+        customer.companyName ? `${customer.name} · ${customer.companyName}` : customer.name
+      );
+    }
+    setShowCustomerLoginModal(false);
+    if (pendingReviewAfterLogin) {
+      setPendingReviewAfterLogin(false);
+      setQuoteStep(2);
+      focusQuoteStepHeading();
+    }
+    triggerToast(
+      isReturning
+        ? `Selamat datang kembali, ${customer.name}. Kontak Anda siap digunakan.`
+        : `Data pemesan ${customer.name} tercatat di buku kontak pelanggan.`
+    );
+  };
+
+  const handleCustomerLogout = () => {
+    setActiveCustomer(null);
+    if (quoteStep === 2) {
+      setQuoteStep(1);
+    }
+    triggerToast("Sesi pelanggan ditutup. Anda dapat masuk dengan kontak lain.");
+  };
+
+  const handleClearSimulationCustomers = () => {
+    setCustomers((prev) => prev.filter((item) => item.entryType !== "simulation"));
+    triggerToast("Contoh kontak simulasi dihapus. Hanya data input pelanggan baru yang ditampilkan.");
+  };
 
   const handleSubmitStage1ToQueue = () => {
     if (stagingResult.stage1Items.length === 0) {
@@ -1433,9 +1525,15 @@ export function App() {
 
     const nextNum = String(queue.length + 1).padStart(2, "0");
     const newOrderId = `CMB-2611-${nextNum}`;
+    const resolvedCustomerLabel = activeCustomer
+      ? `${activeCustomer.name}${activeCustomer.companyName ? ` (${activeCustomer.companyName})` : ""} · ${activeCustomer.phone}`
+      : customerNameInput.trim() || "Pelanggan Baru CMB-Connect";
+
     const newOrder = {
       id: newOrderId,
-      customerName: customerNameInput.trim() || "Pelanggan Baru CMB-Connect",
+      customerName: resolvedCustomerLabel,
+      customerId: activeCustomer?.id || "",
+      customerPhone: activeCustomer?.phone || "",
       sourceChannel: "Portal CMB-Connect (WA)",
       deliveryType: effectiveDeliveryMode,
       notes: stagingResult.isStaged
@@ -1460,6 +1558,11 @@ export function App() {
     };
 
     setQueue((prev) => [...prev, newOrder]);
+    if (activeCustomer?.id) {
+      setCustomers((prev) =>
+        markCustomerOrderSubmitted(prev, activeCustomer.id, newOrderId, stagingResult.stage1Total)
+      );
+    }
     setSearchOrderQuery(newOrderId);
     setRevisionActive(false);
     setCustomerSubTab("queue");
@@ -2192,7 +2295,32 @@ export function App() {
               <a className="utility-button" href={PORTALS.demo}>Demo</a>
             </div>
           </>}
-          {activeTab === "customer" && <a className="portal-feedback" href={PORTALS.survey}>Beri masukan</a>}
+          {activeTab === "customer" && (
+            <div className="customer-bar-actions">
+              {activeCustomer ? (
+                <div className="customer-session-pill">
+                  <span>
+                    <strong>{activeCustomer.name}</strong> · {activeCustomer.phone}
+                  </span>
+                  <button type="button" onClick={handleCustomerLogout}>
+                    Ganti
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="customer-login-btn"
+                  onClick={() => {
+                    setPendingReviewAfterLogin(false);
+                    setShowCustomerLoginModal(true);
+                  }}
+                >
+                  Masuk pemesan
+                </button>
+              )}
+              <a className="portal-feedback" href={PORTALS.survey}>Beri masukan</a>
+            </div>
+          )}
           {activeTab === "survey" && <a className="portal-feedback" href={PORTALS.customer}>Kembali ke pelanggan</a>}
         </div>
       </header>
@@ -2332,7 +2460,14 @@ export function App() {
                           <dl className="review-meta-grid">
                             <div>
                               <dt>Pemesan / proyek</dt>
-                              <dd>{customerNameInput.trim() || "Pelanggan umum"}</dd>
+                              <dd>
+                                {activeCustomer
+                                  ? `${activeCustomer.name}${activeCustomer.companyName ? ` · ${activeCustomer.companyName}` : ""}`
+                                  : customerNameInput.trim() || "Pelanggan umum"}
+                                {activeCustomer && (
+                                  <small>WA {activeCustomer.phone} · {activeCustomer.segment}</small>
+                                )}
+                              </dd>
                             </div>
                             <div>
                               <dt>Penerimaan barang</dt>
@@ -2677,7 +2812,7 @@ export function App() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 bg-[#F8FAFC] p-1 rounded-xl border border-slate-200 self-start">
+              <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] p-1 rounded-xl border border-slate-200 self-start">
                 <button
                   type="button"
                   onClick={() => setStaffSubTab("parser")}
@@ -2701,6 +2836,18 @@ export function App() {
                 >
                   <ClipboardCheck className="w-4 h-4" />
                   <span>Antrean dan surat jalan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStaffSubTab("customers")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                    staffSubTab === "customers"
+                      ? "bg-[#1D4ED8] text-white"
+                      : "text-slate-700 hover:bg-slate-200/70"
+                  }`}
+                >
+                  <Smartphone className="w-4 h-4" />
+                  <span>Data pelanggan ({customers.length})</span>
                 </button>
               </div>
             </div>
@@ -3066,6 +3213,14 @@ export function App() {
                   })}
                 </div>
               </div>
+            )}
+
+            {staffSubTab === "customers" && (
+              <CustomerDirectoryPanel
+                customers={customers}
+                onClearSimulationCustomers={handleClearSimulationCustomers}
+                formatIDR={formatIDR}
+              />
             )}
           </div>
         )}
@@ -3574,6 +3729,17 @@ export function App() {
           </div>
         </div>
       )}
+
+      <CustomerLoginModal
+        isOpen={showCustomerLoginModal}
+        initialName={customerNameInput}
+        existingCustomers={customers}
+        onClose={() => {
+          setShowCustomerLoginModal(false);
+          setPendingReviewAfterLogin(false);
+        }}
+        onSuccess={handleCustomerLoginSuccess}
+      />
 
       <footer className="warehouse-footer">
         <div>

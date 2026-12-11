@@ -1,0 +1,3 @@
+ID_Pelanggan,Nama_Pemesan,Bengkel_Perusahaan,No_WhatsApp,Segmen_Usaha,Status_Aktivitas,Jumlah_Cek_Penawaran,Jumlah_Order_Antrean,Estimasi_Terakhir_IDR,Kode_Order_Terakhir,Sumber_Data,Pertama_Masuk,Aktivitas_Terakhir
+CUST-2611-01,Alfin,Kontraktor Renovasi Rumah & Ruko,081234560101,Kontraktor / Renovasi,Sudah Ajukan Antrean,2,1,8880000,CMB-2611-02,Data Simulasi,"29 Nov 2026, 09.15","29 Nov 2026, 09.20"
+CUST-2611-02,Hadi,Bengkel Las Mandiri,081355550202,Bengkel Las / Fabrikasi,Cek Penawaran,1,0,5300000,-,Data Simulasi,"29 Nov 2026, 13.40","29 Nov 2026, 13.46"
