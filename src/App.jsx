@@ -1506,10 +1506,11 @@ export function App() {
 
   const handleCustomerLogout = () => {
     setActiveCustomer(null);
+    setCustomerNameInput("");
     if (quoteStep === 2) {
       setQuoteStep(1);
     }
-    triggerToast("Sesi pelanggan ditutup. Anda dapat masuk dengan kontak lain.");
+    triggerToast("Sesi pelanggan ditutup. Silakan masukkan identitas pemesan baru.");
   };
 
   const handleClearSimulationCustomers = () => {
@@ -3733,7 +3734,6 @@ export function App() {
       <CustomerLoginModal
         isOpen={showCustomerLoginModal}
         initialName={customerNameInput}
-        existingCustomers={customers}
         onClose={() => {
           setShowCustomerLoginModal(false);
           setPendingReviewAfterLogin(false);

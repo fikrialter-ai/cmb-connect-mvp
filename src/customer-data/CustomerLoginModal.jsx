@@ -4,7 +4,6 @@ import { BUSINESS_SEGMENTS, normalizeIndoPhone } from "./customerStorage";
 export function CustomerLoginModal({
   isOpen,
   initialName = "",
-  existingCustomers = [],
   onClose,
   onSuccess
 }) {
@@ -19,16 +18,22 @@ export function CustomerLoginModal({
   useEffect(() => {
     if (!isOpen) return;
     setErrorMsg("");
+    setPhone("");
+    setSegment(BUSINESS_SEGMENTS[0]);
 
     const trimmed = String(initialName || "").trim();
-    if (trimmed && !name && !companyName) {
+    if (trimmed) {
       const parts = trimmed.split(/[·,—-]/).map((s) => s.trim()).filter(Boolean);
       if (parts.length >= 2) {
         setName(parts[0]);
         setCompanyName(parts.slice(1).join(" "));
       } else {
         setName(trimmed);
+        setCompanyName("");
       }
+    } else {
+      setName("");
+      setCompanyName("");
     }
 
     const focusTimer = requestAnimationFrame(() => {
@@ -78,8 +83,6 @@ export function CustomerLoginModal({
       segment
     });
   };
-
-  const quickProfiles = existingCustomers.slice(0, 3);
 
   return (
     <div
@@ -192,32 +195,6 @@ export function CustomerLoginModal({
             </button>
           </div>
         </form>
-
-        {quickProfiles.length > 0 && (
-          <div className="customer-auth-quick">
-            <span>Sudah pernah masuk di perangkat ini? Pilih cepat:</span>
-            <div className="customer-auth-chips">
-              {quickProfiles.map((cust) => (
-                <button
-                  key={cust.id}
-                  type="button"
-                  className="customer-auth-chip"
-                  onClick={() =>
-                    onSuccess({
-                      name: cust.name,
-                      phone: cust.phone,
-                      companyName: cust.companyName,
-                      segment: cust.segment
-                    })
-                  }
-                >
-                  <strong>{cust.name}</strong>
-                  <small>{cust.companyName ? `${cust.companyName} · ` : ""}{cust.phone}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
