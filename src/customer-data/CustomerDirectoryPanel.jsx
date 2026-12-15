@@ -42,30 +42,30 @@ export function CustomerDirectoryPanel({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-600">Total kontak tercatat</p>
-          <p className="text-2xl font-bold text-[#0F172A] mt-1">{stats.total}</p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className="bg-[#F4F7FA] border border-[#D5DFE7] border-t-[3px] border-t-[#10233A] rounded-lg p-4">
+          <p className="text-xs font-medium text-[#4B5F73]">Total kontak tercatat</p>
+          <p className="kpi-display mt-1 text-[#10233A]">{stats.total}</p>
+          <p className="text-xs text-[#4B5F73] mt-1">
             {stats.realCount} input baru · {stats.total - stats.realCount} contoh simulasi
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-600">Perlu tindak lanjut penawaran</p>
-          <p className="text-2xl font-bold text-[#D97706] mt-1">{stats.quoteOnlyCount}</p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className="bg-white border border-[#D5DFE7] rounded-lg p-4">
+          <p className="text-xs font-medium text-[#4B5F73]">Perlu tindak lanjut penawaran</p>
+          <p className="kpi-display mt-1 text-[#B45309]">{stats.quoteOnlyCount}</p>
+          <p className="text-xs text-[#4B5F73] mt-1">
             Sudah cek harga, belum masuk antrean muat
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-600">Sudah ajukan ke antrean</p>
-          <p className="text-2xl font-bold text-[#15803D] mt-1">{stats.orderedCount}</p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className="bg-white border border-[#D5DFE7] rounded-lg p-4">
+          <p className="text-xs font-medium text-[#4B5F73]">Sudah ajukan ke antrean</p>
+          <p className="kpi-display mt-1 text-[#15803D]">{stats.orderedCount}</p>
+          <p className="text-xs text-[#4B5F73] mt-1">
             Tersambung dengan kode order antrean FCFS
           </p>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="ledger-panel bg-white border border-[#D5DFE7] rounded-lg p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
           <div>
             <h2 className="text-base font-bold text-[#0F172A]">

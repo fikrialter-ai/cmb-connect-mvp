@@ -2136,11 +2136,11 @@ export function App() {
                         }
                         className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-[#0F172A]"
                       >
-                        <option value={5}>5 — Sangat Mudah</option>
-                        <option value={4}>4 — Mudah</option>
-                        <option value={3}>3 — Cukup</option>
-                        <option value={2}>2 — Kurang Mudah</option>
-                        <option value={1}>1 — Sulit</option>
+                        <option value={5}>5 (Sangat Mudah)</option>
+                        <option value={4}>4 (Mudah)</option>
+                        <option value={3}>3 (Cukup)</option>
+                        <option value={2}>2 (Kurang Mudah)</option>
+                        <option value={1}>1 (Sulit)</option>
                       </select>
                     </div>
                     <div>
@@ -2179,8 +2179,8 @@ export function App() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200">
-                        Sinkronisasi Lintas Perangkat
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200">
+                        Sinkronisasi lintas perangkat
                       </span>
                       <span className="text-xs font-mono text-slate-500">
                         {latestSubmission.entry.id}
@@ -2411,17 +2411,22 @@ export function App() {
                       </select>
                     </div>
                     <details className="quick-list">
-                      <summary>Sudah punya daftar material?</summary>
-                      <label htmlFor="project-materials">Tempel daftar beserta jumlahnya. Daftar ini akan menggantikan pilihan di katalog.</label>
-                      <textarea id="project-materials" rows="3" value={quickTextInput} onChange={e => setQuickTextInput(e.target.value)} placeholder="Contoh: Pipa kotak 40x40 2mm 16 btg" />
-                      {guardrailStatus.triggered && <p role="alert">CMB menyediakan baja konstruksi per batang atau lembar utuh. Periksa permintaan “{guardrailStatus.matched.join(", ")}”.</p>}
-                      <button type="button" className="buy-secondary" disabled={!quickTextInput.trim() || guardrailStatus.triggered} onClick={handleApplyTextToStaging}>Gunakan daftar ini</button>
+                      <summary className="quick-list-trigger">
+                        <span>Sudah punya daftar material? <strong>Tempel daftar WA atau catatan</strong></span>
+                        <ChevronDown className="quick-list-chevron" />
+                      </summary>
+                      <div className="quick-list-body">
+                        <label htmlFor="project-materials">Tempel daftar beserta jumlahnya. Daftar ini akan menggantikan pilihan di katalog.</label>
+                        <textarea id="project-materials" rows="3" value={quickTextInput} onChange={e => setQuickTextInput(e.target.value)} placeholder="Contoh: Pipa kotak 40x40 2mm 16 btg, Besi siku 40x40 10 btg" />
+                        {guardrailStatus.triggered && <p role="alert" className="budget-warning">CMB menyediakan baja konstruksi per batang atau lembar utuh. Periksa permintaan “{guardrailStatus.matched.join(", ")}”.</p>}
+                        <button type="button" className="buy-secondary" disabled={!quickTextInput.trim() || guardrailStatus.triggered} onClick={handleApplyTextToStaging}>Gunakan daftar ini</button>
+                      </div>
                     </details>
                     <div className="buy-products">
                       {visibleCatalog.map(item => {
                         const qty = selections[item.code] || 0;
                         const unit = item.unit === "BTG" ? "batang" : "lembar";
-                        return <article key={item.code} className="buy-product">
+                        return <article key={item.code} className={`buy-product${qty > 0 ? " is-picked" : ""}`}>
                           <img alt="" loading="lazy" width="64" height="64" src={import.meta.env.BASE_URL + "material/" + materialPhotos[item.category] + ".webp"} />
                           <div className="product-desc">
                             <h3>{item.name}</h3>
@@ -2440,16 +2445,41 @@ export function App() {
                     </div>
                   </>}
                   {quoteStep === 1 && <div className="buy-fields">
-                    <label htmlFor="project-name">Nama pelanggan atau proyek <small>(opsional)</small></label>
-                    <input id="project-name" value={customerNameInput} onChange={e => setCustomerNameInput(e.target.value)} placeholder="Contoh: Bengkel Las Mandiri" />
-                    <label htmlFor="project-budget">Anggaran pembelian sekarang <small>(opsional)</small></label>
-                    <div className="budget-field"><span>Rp</span><input id="project-budget" inputMode="numeric" value={dpInput} onChange={e => {const value = e.target.value.replace(/\D/g, ""); setDpInput(value ? Number(value).toLocaleString("id-ID") : ""); setRevisionActive(true);}} placeholder="Tanpa batas anggaran" aria-describedby="budget-help" /></div>
-                    <p id="budget-help">Kosongkan untuk membeli semua material. Jika anggaran terbatas, material struktur diprioritaskan.</p>
-                    <fieldset>
+                    <div className="buy-field-group">
+                      <label htmlFor="project-name">Nama pemesan atau proyek <small>(opsional)</small></label>
+                      <input id="project-name" value={customerNameInput} onChange={e => setCustomerNameInput(e.target.value)} placeholder="Contoh: Bengkel Las Mandiri" />
+                    </div>
+
+                    <div className="budget-panel">
+                      <label htmlFor="project-budget">Anggaran pembelian hari ini <small>(opsional, untuk pecah tahap tanpa utang)</small></label>
+                      <div className="budget-field"><span>Rp</span><input id="project-budget" inputMode="numeric" value={dpInput} onChange={e => {const value = e.target.value.replace(/\D/g, ""); setDpInput(value ? Number(value).toLocaleString("id-ID") : ""); setRevisionActive(true);}} placeholder="Kosongkan untuk beli semua sekaligus" aria-describedby="budget-help" /></div>
+                      <p id="budget-help">Kosongkan bila membeli seluruh material sekaligus ({formatIDR(stagingResult.totalOrder)}). Jika dana/DP terbatas, sistem memprioritaskan material struktur dan menyisihkan sisanya ke rencana berikutnya.</p>
+                      {stagingResult.isStaged && !budgetInsufficient && (
+                        <div className="budget-split-preview" role="status">
+                          <span>Diajukan sekarang: <strong>{formatIDR(stagingResult.stage1Total)}</strong></span>
+                          <span>Rencana berikutnya: <strong>{formatIDR(stagingResult.stage2Total)}</strong></span>
+                        </div>
+                      )}
+                    </div>
+
+                    <fieldset className="delivery-fieldset">
                       <legend>Cara menerima barang</legend>
-                      {[["auto", "Rekomendasi gudang"], ["pickup", "Ambil sendiri"], ["delivery", "Ajukan pengiriman"]].map(([value,label]) => <label key={value}><input type="radio" name="cara-terima" value={value} checked={deliveryPreference === value} onChange={() => setDeliveryPreference(value)} />{label}</label>)}
+                      <div className="delivery-options">
+                        {[
+                          ["auto", "Rekomendasi gudang", "Otomatis menyesuaikan volume: pikap untuk order ringan atau armada CMB untuk partai besar."],
+                          ["pickup", "Ambil sendiri di gudang", "Bawa pikap/L300 langsung ke gudang PT CMB. Bebas minimum pembelian."],
+                          ["delivery", "Ajukan pengiriman armada CMB", "Pengantaran truk mengikuti ketersediaan armada dan urutan antrean FCFS."]
+                        ].map(([value, label, desc]) => (
+                          <label key={value} className={`delivery-option${deliveryPreference === value ? " is-selected" : ""}`}>
+                            <input type="radio" name="cara-terima" value={value} checked={deliveryPreference === value} onChange={() => setDeliveryPreference(value)} />
+                            <span>
+                              <strong>{label}</strong>
+                              <small>{desc}</small>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
                     </fieldset>
-                    <p>Pengiriman mengikuti ketersediaan armada dan urutan antrean.</p>
                   </div>}
                   {quoteStep === 2 && (() => {
                     const stage1Units = stagingResult.stage1Items.reduce((sum, it) => sum + it.qty, 0);
@@ -2564,7 +2594,10 @@ export function App() {
                   })()}
                 </section>
                 <aside className="buy-summary" aria-label="Ringkasan pilihan">
-                  <h2>{quoteStep === 2 ? "Total pengajuan" : "Pilihan Anda"}</h2>
+                  <div className="buy-summary-head">
+                    <h2>{quoteStep === 2 ? "Total pengajuan" : "Pilihan Anda"}</h2>
+                    {pickedItems.length > 0 && <span className="summary-pill">{pickedItems.length} jenis</span>}
+                  </div>
                   {pickedItems.length ? <>
                     {quoteStep === 0 && <ul className="mini-list">{pickedItems.slice(0,3).map(it => <li key={it.code}><span>{it.name}</span><strong>{selections[it.code]} {it.unit === "BTG" ? "btg" : "lbr"}</strong></li>)}</ul>}
                     {quoteStep === 0 && pickedItems.length > 3 && <details className="more-lines"><summary>{pickedItems.length - 3} jenis material lainnya</summary><ul className="mini-list">{pickedItems.slice(3).map(it => <li key={it.code}><span>{it.name}</span><strong>{selections[it.code]} {it.unit === "BTG" ? "btg" : "lbr"}</strong></li>)}</ul></details>}
@@ -2600,25 +2633,22 @@ export function App() {
 
                 <div className="lg:col-span-7">
                   {activeOrder ? (
-                    <div className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
+                    <div className="ledger-panel bg-[#F8FAFC] border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#1D4ED8] text-white">
-                              Posisi FCFS #{activeOrderFcfsIndex + 1} dari {queue.length}
+                            <span className="text-xs font-bold px-2.5 py-1 rounded bg-[#1D4ED8] text-white">
+                              Antrean FCFS #{activeOrderFcfsIndex + 1} dari {queue.length}
                             </span>
-                            <span className="text-xs font-mono font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                            <span className="text-xs font-mono font-bold text-slate-700 bg-white px-2.5 py-1 rounded border border-slate-200">
                               {activeOrder.id}
-                            </span>
-                            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-[#15803D] border border-emerald-200">
-                              Pesanan terpilih
                             </span>
                           </div>
                           <h3 className="text-lg font-bold text-[#0F172A] mt-2">
                             {activeOrder.customerName}
                           </h3>
                           <p className="text-xs text-slate-600 mt-0.5">
-                            {activeOrder.deliveryType} • Kanal awal: {activeOrder.sourceChannel}
+                            {activeOrder.deliveryType} · Kanal awal: {activeOrder.sourceChannel}
                           </p>
                         </div>
 
@@ -2694,8 +2724,8 @@ export function App() {
                       )}
 
                       <div>
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
-                          4 Tahap Kesiapan Pesanan
+                        <h4 className="text-sm font-bold text-[#10233A] mb-3">
+                          Tahapan kesiapan gudang
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {[
@@ -2791,7 +2821,20 @@ export function App() {
                         </div>
                       </div>
                     </div>
-                  ) : null}
+                  ) : (
+                    <div className="track-empty-panel">
+                      <h2>Cek posisi antrean FCFS Anda</h2>
+                      <p>
+                        Masukkan kode pesanan lengkap di kolom sebelah kiri untuk memantau urutan muat, penguncian harga stok, serta peringatan dini bila ada kendala armada.
+                      </p>
+                      <ol className="track-empty-steps">
+                        <li><strong>1. Stok &amp; harga terkunci:</strong> verifikasi ketersediaan barang di gudang.</li>
+                        <li><strong>2. Armada / slot muat:</strong> penjadwalan truk atau slot ambil pikap.</li>
+                        <li><strong>3. Checklist surat jalan:</strong> pencocokan jenis, ukuran, dan satuan.</li>
+                        <li><strong>4. Siap ambil / berangkat:</strong> material siap diserahkan atau dikirim.</li>
+                      </ol>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -2803,55 +2846,41 @@ export function App() {
            ------------------------------------------------------------------ */}
         {activeTab === "staff" && (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="portal-page-head">
               <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
-                  Operasional gudang
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Catat pesanan dari WhatsApp dan nota gudang, periksa satuannya, lalu masukkan ke antrean muat.
+                <h1>Operasional gudang</h1>
+                <p>
+                  Catat pesanan dari WhatsApp dan nota gudang, periksa satuannya, kelola antrean FCFS, serta pantau buku kontak pelanggan.
                 </p>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] p-1 rounded-xl border border-slate-200 self-start">
-                <button
-                  type="button"
-                  onClick={() => setStaffSubTab("parser")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    staffSubTab === "parser"
-                      ? "bg-[#1D4ED8] text-white"
-                      : "text-slate-700 hover:bg-slate-200/70"
-                  }`}
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                  <span>Catat pesanan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStaffSubTab("queue")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    staffSubTab === "queue"
-                      ? "bg-[#1D4ED8] text-white"
-                      : "text-slate-700 hover:bg-slate-200/70"
-                  }`}
-                >
-                  <ClipboardCheck className="w-4 h-4" />
-                  <span>Antrean dan surat jalan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStaffSubTab("customers")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    staffSubTab === "customers"
-                      ? "bg-[#1D4ED8] text-white"
-                      : "text-slate-700 hover:bg-slate-200/70"
-                  }`}
-                >
-                  <Smartphone className="w-4 h-4" />
-                  <span>Data pelanggan ({customers.length})</span>
-                </button>
-              </div>
             </div>
+
+            <nav className="staff-tabs" aria-label="Bagian operasional gudang">
+              <button
+                type="button"
+                aria-current={staffSubTab === "parser" ? "page" : undefined}
+                onClick={() => setStaffSubTab("parser")}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Catat pesanan</span>
+              </button>
+              <button
+                type="button"
+                aria-current={staffSubTab === "queue" ? "page" : undefined}
+                onClick={() => setStaffSubTab("queue")}
+              >
+                <ClipboardCheck className="w-4 h-4" />
+                <span>Antrean dan surat jalan ({queue.length})</span>
+              </button>
+              <button
+                type="button"
+                aria-current={staffSubTab === "customers" ? "page" : undefined}
+                onClick={() => setStaffSubTab("customers")}
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>Data pelanggan ({customers.length})</span>
+              </button>
+            </nav>
 
             {staffSubTab === "parser" && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -2876,7 +2905,7 @@ export function App() {
                     <select
                       value={parserChannel}
                       onChange={(e) => setParserChannel(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm text-[#0F172A]"
                     >
                       <option value="WA Marketing">WA Marketing</option>
                       <option value="WA Pribadi Kakak">WA Pribadi Kakak</option>
@@ -2892,7 +2921,7 @@ export function App() {
                       type="text"
                       value={parserCustomerName}
                       onChange={(e) => setParserCustomerName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm text-[#0F172A]"
                     />
                   </div>
 
@@ -2904,7 +2933,7 @@ export function App() {
                       rows={6}
                       value={parserRawText}
                       onChange={(e) => setParserRawText(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-mono text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                      className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs sm:text-sm font-mono text-[#0F172A]"
                     />
                   </div>
 
@@ -3231,12 +3260,10 @@ export function App() {
            ------------------------------------------------------------------ */}
         {activeTab === "validation" && (
           <div className="space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="portal-page-head">
               <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">
-                  Validasi &amp; metrik
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                <h1>Validasi &amp; metrik</h1>
+                <p>
                   Kumpulkan hasil uji coba dari perangkat responden. Target skor kemudahan ≥ 4,0 dari 5.
                 </p>
               </div>
@@ -3428,7 +3455,7 @@ export function App() {
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Webhook URL (Google Apps Script / Formspree — Opsional)
+                          Webhook URL (Google Apps Script / Formspree, Opsional)
                         </label>
                         <input
                           type="url"
