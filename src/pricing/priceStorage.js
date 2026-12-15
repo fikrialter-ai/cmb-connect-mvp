@@ -32,7 +32,7 @@ export function createDefaultPricingState(defaultCatalog) {
       ...item,
       needsConfirm: false
     })),
-    updatedAt: "Harga ilustrasi awal",
+    updatedAt: "Acuan pasar Surabaya (15 Des 2026)",
     updatedBy: "Tim Marketing PT CMB",
     source: "default",
     sheetUrl: ""
@@ -46,6 +46,10 @@ export function loadCatalogPricing(defaultCatalog) {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.items)) {
+      return fallback;
+    }
+    // Jika masih bawaan default, selalu ikuti pembaruan harga katalog terbaru dari aplikasi
+    if (!parsed.source || parsed.source === "default") {
       return fallback;
     }
 
@@ -83,6 +87,10 @@ export function loadCatalogPricing(defaultCatalog) {
 
 export function saveCatalogPricing(pricingState) {
   try {
+    if (!pricingState || pricingState.source === "default") {
+      localStorage.removeItem(PRICING_STORAGE_KEY);
+      return;
+    }
     const slimPayload = {
       updatedAt: pricingState.updatedAt,
       updatedBy: pricingState.updatedBy,

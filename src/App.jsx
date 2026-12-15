@@ -311,7 +311,7 @@ const INITIAL_CATALOG = [
     category: "Pipa Kotak",
     name: "Pipa Kotak 40x40x2.0mm (6m)",
     unit: "BTG",
-    price: 165000,
+    price: 195000,
     priority: 1,
     stock: 420,
     aliases: ["pipa kotak 40x40", "hollow 40x40", "pipa kotak 40", "hollow 40"]
@@ -321,7 +321,7 @@ const INITIAL_CATALOG = [
     category: "Pipa Kotak",
     name: "Pipa Kotak 50x50x2.3mm (6m)",
     unit: "BTG",
-    price: 235000,
+    price: 275000,
     priority: 1,
     stock: 310,
     aliases: ["pipa kotak 50x50", "hollow 50x50", "pipa kotak 50", "hollow 50"]
@@ -331,7 +331,7 @@ const INITIAL_CATALOG = [
     category: "UNP",
     name: "Kanal U / UNP 80x45x5mm (6m)",
     unit: "BTG",
-    price: 385000,
+    price: 425000,
     priority: 1,
     stock: 195,
     aliases: ["unp 80", "kanal u 80", "unp80"]
@@ -341,7 +341,7 @@ const INITIAL_CATALOG = [
     category: "UNP",
     name: "Kanal U / UNP 100x50x5mm (6m)",
     unit: "BTG",
-    price: 495000,
+    price: 545000,
     priority: 1,
     stock: 240,
     aliases: ["unp 100", "kanal u 100", "unp100"]
@@ -351,7 +351,7 @@ const INITIAL_CATALOG = [
     category: "UNP",
     name: "Kanal U / UNP 120x55x7mm (6m)",
     unit: "BTG",
-    price: 680000,
+    price: 835000,
     priority: 1,
     stock: 130,
     aliases: ["unp 120", "kanal u 120", "unp120"]
@@ -361,7 +361,7 @@ const INITIAL_CATALOG = [
     category: "CNP",
     name: "Kanal C / CNP 100x50x20x2.3mm (6m)",
     unit: "BTG",
-    price: 178000,
+    price: 245000,
     priority: 1,
     stock: 510,
     aliases: ["cnp 100", "kanal c 100", "cnp100", "lip channel 100"]
@@ -371,7 +371,7 @@ const INITIAL_CATALOG = [
     category: "Besi Siku",
     name: "Besi Siku 40x40x4.0mm (6m)",
     unit: "BTG",
-    price: 148000,
+    price: 172000,
     priority: 1,
     stock: 360,
     aliases: ["siku 40x40", "besi siku 40", "siku 40"]
@@ -381,7 +381,7 @@ const INITIAL_CATALOG = [
     category: "Besi Siku",
     name: "Besi Siku 50x50x5.0mm (6m)",
     unit: "BTG",
-    price: 228000,
+    price: 275000,
     priority: 1,
     stock: 275,
     aliases: ["siku 50x50", "besi siku 50", "siku 50"]
@@ -391,7 +391,7 @@ const INITIAL_CATALOG = [
     category: "H-Beam / WF",
     name: "Besi WF 150x75x5x7mm (6m)",
     unit: "BTG",
-    price: 1420000,
+    price: 1250000,
     priority: 1,
     stock: 85,
     aliases: ["wf 150", "hbeam 150", "h-beam 150", "wide flange 150"]
@@ -401,7 +401,7 @@ const INITIAL_CATALOG = [
     category: "H-Beam / WF",
     name: "H-Beam 200x200x8x12mm (12m)",
     unit: "BTG",
-    price: 5450000,
+    price: 9450000,
     priority: 1,
     stock: 48,
     aliases: ["hbeam 200", "h-beam 200", "hb 200"]
@@ -411,7 +411,7 @@ const INITIAL_CATALOG = [
     category: "Plat Hitam 4x8",
     name: "Plat Hitam 4x8 (1220x2440mm) Tebal 1.2mm",
     unit: "LBR",
-    price: 365000,
+    price: 475000,
     priority: 2,
     stock: 190,
     aliases: ["plat hitam 1.2", "plat 1.2mm", "plat hitam 1,2"]
@@ -421,7 +421,7 @@ const INITIAL_CATALOG = [
     category: "Plat Hitam 4x8",
     name: "Plat Hitam 4x8 (1220x2440mm) Tebal 2.0mm",
     unit: "LBR",
-    price: 590000,
+    price: 695000,
     priority: 2,
     stock: 220,
     aliases: ["plat hitam 2.0", "plat hitam 2mm", "plat 2mm", "plat 2.0mm", "plat hitam 2"]
@@ -431,7 +431,7 @@ const INITIAL_CATALOG = [
     category: "Plat Hitam 4x8",
     name: "Plat Hitam 4x8 (1220x2440mm) Tebal 3.0mm",
     unit: "LBR",
-    price: 885000,
+    price: 1045000,
     priority: 2,
     stock: 145,
     aliases: ["plat hitam 3.0", "plat hitam 3mm", "plat 3mm", "plat hitam 3"]
@@ -441,7 +441,7 @@ const INITIAL_CATALOG = [
     category: "Plat Hitam 4x8",
     name: "Plat Hitam 4x8 (1220x2440mm) Tebal 5.0mm",
     unit: "LBR",
-    price: 1460000,
+    price: 1780000,
     priority: 2,
     stock: 95,
     aliases: ["plat hitam 5.0", "plat hitam 5mm", "plat 5mm", "plat hitam 5"]
@@ -451,7 +451,7 @@ const INITIAL_CATALOG = [
     category: "Plat Bordes 4x8",
     name: "Plat Bordes 4x8 Tebal 3.0mm",
     unit: "LBR",
-    price: 940000,
+    price: 1280000,
     priority: 2,
     stock: 110,
     aliases: ["plat bordes 3", "bordes 3mm", "plat bordes"]
@@ -461,7 +461,7 @@ const INITIAL_CATALOG = [
     category: "Plat Bordes 4x8",
     name: "Plat Bordes 4x8 Tebal 4.3mm",
     unit: "LBR",
-    price: 1290000,
+    price: 1785000,
     priority: 2,
     stock: 75,
     aliases: ["plat bordes 4.3", "bordes 4.3mm", "bordes 4mm"]
@@ -471,7 +471,7 @@ const INITIAL_CATALOG = [
     category: "Plat Kapal",
     name: "Plat Kapal 5x20 (1500x6000mm) Tebal 8mm",
     unit: "LBR",
-    price: 6850000,
+    price: 7150000,
     priority: 2,
     stock: 36,
     aliases: ["plat kapal 8", "plat kapal 8mm", "plat kapal"]
@@ -481,7 +481,7 @@ const INITIAL_CATALOG = [
     category: "Plat Kapal",
     name: "Plat Kapal 5x20 (1500x6000mm) Tebal 10mm",
     unit: "LBR",
-    price: 8550000,
+    price: 8950000,
     priority: 2,
     stock: 28,
     aliases: ["plat kapal 10", "plat kapal 10mm"]
@@ -491,7 +491,7 @@ const INITIAL_CATALOG = [
     category: "Plat Strip",
     name: "Plat Strip 30x3.0mm (6m)",
     unit: "BTG",
-    price: 68000,
+    price: 72000,
     priority: 2,
     stock: 450,
     aliases: ["plat strip 30x3", "strip 30x3", "plat strip 30", "strip 3mm"]
@@ -501,7 +501,7 @@ const INITIAL_CATALOG = [
     category: "Plat Strip",
     name: "Plat Strip 50x5.0mm (6m)",
     unit: "BTG",
-    price: 165000,
+    price: 188000,
     priority: 2,
     stock: 320,
     aliases: ["plat strip 50x5", "strip 50x5", "plat strip 50", "strip 5mm"]
@@ -521,8 +521,8 @@ const INITIAL_QUEUE = [
     deliveryType: "Kirim Armada CMB",
     notes: "Order pagi jam 08.10 — prioritas antrean #1 FCFS.",
     items: [
-      { code: "UNP-100-6M", name: "Kanal U / UNP 100x50x5mm (6m)", qty: 18, unit: "BTG", price: 495000 },
-      { code: "PK-4040-20", name: "Pipa Kotak 40x40x2.0mm (6m)", qty: 25, unit: "BTG", price: 165000 }
+      { code: "UNP-100-6M", name: "Kanal U / UNP 100x50x5mm (6m)", qty: 18, unit: "BTG", price: 545000 },
+      { code: "PK-4040-20", name: "Pipa Kotak 40x40x2.0mm (6m)", qty: 25, unit: "BTG", price: 195000 }
     ],
     steps: {
       stockLocked: true,
@@ -541,8 +541,8 @@ const INITIAL_QUEUE = [
     deliveryType: "Kirim Armada CMB",
     notes: "Kiriman mendesak untuk jadwal renovasi ruko; butuh kepastian jam tiba.",
     items: [
-      { code: "CNP-100-23", name: "Kanal C / CNP 100x50x20x2.3mm (6m)", qty: 30, unit: "BTG", price: 178000 },
-      { code: "PH-48-20", name: "Plat Hitam 4x8 (1220x2440mm) Tebal 2.0mm", qty: 6, unit: "LBR", price: 590000 }
+      { code: "CNP-100-23", name: "Kanal C / CNP 100x50x20x2.3mm (6m)", qty: 30, unit: "BTG", price: 245000 },
+      { code: "PH-48-20", name: "Plat Hitam 4x8 (1220x2440mm) Tebal 2.0mm", qty: 6, unit: "LBR", price: 695000 }
     ],
     steps: {
       stockLocked: true,
@@ -561,8 +561,8 @@ const INITIAL_QUEUE = [
     deliveryType: "Ambil Sendiri (Pikap / Tanpa Min. Order)",
     notes: "Ambil sendiri pakai pikap L300 di gudang sesuai urutan FCFS.",
     items: [
-      { code: "PK-4040-20", name: "Pipa Kotak 40x40x2.0mm (6m)", qty: 12, unit: "BTG", price: 165000 },
-      { code: "SK-4040-40", name: "Besi Siku 40x40x4.0mm (6m)", qty: 8, unit: "BTG", price: 148000 }
+      { code: "PK-4040-20", name: "Pipa Kotak 40x40x2.0mm (6m)", qty: 12, unit: "BTG", price: 195000 },
+      { code: "SK-4040-40", name: "Besi Siku 40x40x4.0mm (6m)", qty: 8, unit: "BTG", price: 172000 }
     ],
     steps: {
       stockLocked: true,
