@@ -337,6 +337,11 @@
 
 .customer-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
 .customer-heading p { color: #526578; font-size: 15px; margin-top: 6px; }
+.customer-heading .price-stamp { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 5px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.customer-heading .price-stamp strong { color: var(--ink); font-weight: 650; }
+.price-stamp-dot { width: 7px; height: 7px; border-radius: 50%; background: #8da2b5; flex-shrink: 0; }
+.price-stamp-dot.is-live { background: #15803d; }
+.price-confirm-tag { color: #b45309; font-weight: 650; }
 .customer-heading > button { display: inline-flex; align-items: center; gap: 6px; }
 .customer-heading h1:focus { outline: none; }
 .buy-filters { margin-top: 0; }

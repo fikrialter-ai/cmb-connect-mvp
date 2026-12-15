@@ -13,6 +13,14 @@ import {
 } from "./customer-data/customerStorage";
 import { CustomerLoginModal } from "./customer-data/CustomerLoginModal";
 import { CustomerDirectoryPanel } from "./customer-data/CustomerDirectoryPanel";
+import {
+  createDefaultPricingState,
+  loadCatalogPricing,
+  saveCatalogPricing,
+  clearCatalogPricingStorage,
+  formatPriceTimestampWib
+} from "./pricing/priceStorage";
+import { DailyPricingPanel } from "./pricing/DailyPricingPanel";
 
 /**
  * ============================================================================
@@ -1149,6 +1157,13 @@ export function App() {
   const [showCustomerLoginModal, setShowCustomerLoginModal] = useState(false);
   const [pendingReviewAfterLogin, setPendingReviewAfterLogin] = useState(false);
 
+  const [pricingState, setPricingState] = useState(() => loadCatalogPricing(INITIAL_CATALOG));
+  const catalog = pricingState.items;
+
+  useEffect(() => {
+    saveCatalogPricing(pricingState);
+  }, [pricingState]);
+
   useEffect(() => {
     saveStoredCustomers(customers);
   }, [customers]);
@@ -1261,7 +1276,7 @@ export function App() {
   const [parserCustomerName, setParserCustomerName] = useState("CV Mitra Bangun Gresik");
   const [parserRawText, setParserRawText] = useState(DEFAULT_PARSER_TEXT);
   const [parsedRows, setParsedRows] = useState(() =>
-    parseRawOrderLines(DEFAULT_PARSER_TEXT, INITIAL_CATALOG)
+    parseRawOrderLines(DEFAULT_PARSER_TEXT, catalog)
   );
 
   // State Tab Validasi & Metrik
@@ -1338,8 +1353,27 @@ export function App() {
     setParserChannel("WA Pribadi Kakak");
     setParserCustomerName("Bengkel Las Jaya Abadi");
     setParserRawText(DEFAULT_PARSER_TEXT);
-    setParsedRows(parseRawOrderLines(DEFAULT_PARSER_TEXT, INITIAL_CATALOG));
+    setParsedRows(parseRawOrderLines(DEFAULT_PARSER_TEXT, catalog));
     triggerToast("Contoh nota dimuat. Periksa satuan yang ditandai sebelum melanjutkan.");
+  };
+
+  const handlePublishPricing = ({ items, updatedBy, source, sheetUrl }) => {
+    const nextStamp = formatPriceTimestampWib();
+    const nextState = {
+      items,
+      updatedAt: nextStamp,
+      updatedBy: updatedBy || "Tim Marketing PT CMB",
+      source: source || "manual",
+      sheetUrl: sheetUrl || ""
+    };
+    setPricingState(nextState);
+    triggerToast(`Harga harian dipublikasikan (${nextStamp}) dan aktif di portal pelanggan.`);
+  };
+
+  const handleResetPricing = () => {
+    clearCatalogPricingStorage();
+    setPricingState(createDefaultPricingState(INITIAL_CATALOG));
+    triggerToast("Daftar harga dikembalikan ke harga ilustrasi awal.");
   };
 
   const handleResetSandbox = () => {
@@ -1350,6 +1384,8 @@ export function App() {
       console.error("Gagal membersihkan localStorage:", err);
     }
     clearCustomerSandboxStorage();
+    clearCatalogPricingStorage();
+    setPricingState(createDefaultPricingState(INITIAL_CATALOG));
     setCustomers(INITIAL_CUSTOMERS);
     setActiveCustomer(null);
     setShowCustomerLoginModal(false);
@@ -1391,8 +1427,8 @@ export function App() {
   );
 
   const stagingResult = useMemo(
-    () => computeSmartStaging(selections, INITIAL_CATALOG, numericDp),
-    [selections, numericDp]
+    () => computeSmartStaging(selections, catalog, numericDp),
+    [selections, catalog, numericDp]
   );
 
   const effectiveDeliveryMode = useMemo(() => {
@@ -1426,7 +1462,7 @@ export function App() {
   }, [activeCustomer, customerNameInput, stagingResult, effectiveDeliveryMode]);
 
   const handleApplyTextToStaging = () => {
-    const parsed = parseFreeTextToSelections(quickTextInput, INITIAL_CATALOG);
+    const parsed = parseFreeTextToSelections(quickTextInput, catalog);
     const count = Object.keys(parsed).length;
     if (count === 0) {
       triggerToast(
@@ -1612,12 +1648,12 @@ export function App() {
     setParserChannel("Walk-In Kertas");
     setParserCustomerName("Pak Slamet — Walk-In Gudang Kebomas");
     setParserRawText(PAPER_NOTE_SIMULATION_TEXT);
-    setParsedRows(parseRawOrderLines(PAPER_NOTE_SIMULATION_TEXT, INITIAL_CATALOG));
+    setParsedRows(parseRawOrderLines(PAPER_NOTE_SIMULATION_TEXT, catalog));
     triggerToast("Simulasi foto/transkrip nota kertas walk-in dimuat (2 baris butuh cek satuan manual).");
   };
 
   const handleRunParser = () => {
-    const rows = parseRawOrderLines(parserRawText, INITIAL_CATALOG);
+    const rows = parseRawOrderLines(parserRawText, catalog);
     setParsedRows(rows);
     const flaggedCount = rows.filter((r) => r.needsReview && !r.verifiedByStaff).length;
     triggerToast(
@@ -2020,14 +2056,14 @@ export function App() {
   }, [surveys]);
 
   const categories = useMemo(
-    () => ["Semua", ...Array.from(new Set(INITIAL_CATALOG.map((c) => c.category)))],
-    []
+    () => ["Semua", ...Array.from(new Set(catalog.map((c) => c.category)))],
+    [catalog]
   );
 
-  const pickedItems = INITIAL_CATALOG.filter(item => selections[item.code] > 0);
+  const pickedItems = catalog.filter(item => selections[item.code] > 0);
   const budgetInsufficient = pickedItems.length > 0 && (stagingResult.stage1Items.length === 0 || (dpInput !== "" && numericDp === 0));
   const searchTerm = materialQuery.trim().toLowerCase();
-  const visibleCatalog = INITIAL_CATALOG.filter(item =>
+  const visibleCatalog = catalog.filter(item =>
     (selectedCategory === "Semua" || item.category === selectedCategory) &&
     [item.name, item.code, ...item.aliases].some(value => value.toLowerCase().includes(searchTerm))
   );
@@ -2380,9 +2416,20 @@ export function App() {
               <div>
                 <h1 id="buy-step-title" tabIndex={-1}>{customerSubTab === "queue" ? "Status pesanan" : ["Pilih material", "Detail pesanan", "Periksa penawaran"][quoteStep]}</h1>
                 <p>{customerSubTab === "queue" ? "Cari pesanan untuk melihat posisi antrean dan kesiapan barang." :
-                  ["Harga simulasi per batang atau lembar. Pilih jumlah sesuai kebutuhan proyek.",
+                  ["Harga per batang atau lembar utuh. Pilih jumlah sesuai kebutuhan proyek.",
                    "Atur anggaran dan pilih cara menerima barang.",
                    "Periksa jumlah dan estimasi harga sebelum mengajukan pesanan."][quoteStep]}</p>
+                {customerSubTab === "staging" && (
+                  <p className="price-stamp" role="status">
+                    <span className={`price-stamp-dot${pricingState.source !== "default" ? " is-live" : ""}`} aria-hidden="true" />
+                    <span>
+                      {pricingState.source !== "default"
+                        ? <>Harga diperbarui <strong>{pricingState.updatedAt}</strong></>
+                        : <>Acuan: <strong>{pricingState.updatedAt}</strong></>}
+                      {" · "}Berlaku 1 hari untuk penawaran belum deal
+                    </span>
+                  </p>
+                )}
               </div>
               <button type="button" className="buy-secondary" onClick={() => setCustomerSubTab(customerSubTab === "staging" ? "queue" : "staging")}>
                 {customerSubTab === "staging" ? <><Truck /> Lacak pesanan</> : "Kembali ke penawaran"}
@@ -2431,7 +2478,10 @@ export function App() {
                           <div className="product-desc">
                             <h3>{item.name}</h3>
                             <p><strong>{formatIDR(item.price)}</strong> / {unit}</p>
-                            <small>Stok simulasi {item.stock} {unit}</small>
+                            <small>
+                              Stok simulasi {item.stock} {unit}
+                              {item.needsConfirm && <span className="price-confirm-tag"> · Perlu konfirmasi WA</span>}
+                            </small>
                           </div>
                           {qty === 0 ? <button type="button" className="buy-add" aria-label={`Tambah ${item.name}`} onClick={() => setItemQuantity(item.code, 1)}>Tambah</button> :
                             <div className="buy-qty">
@@ -2610,7 +2660,7 @@ export function App() {
                     <><button type="button" className="buy-primary" onClick={handleSubmitStage1ToQueue}>Ajukan ke antrean gudang</button>
                       <a className="buy-wa" href={`https://wa.me/${CMB_WHATSAPP}?text=${orderWaMessage}`} target="_blank" rel="noopener noreferrer"><MessageSquare />Tanyakan via WhatsApp</a></>}
                   {quoteStep > 0 && <button type="button" className="buy-back" onClick={() => goToQuoteStep(quoteStep - 1)}>Kembali</button>}
-                  <p className="buy-note">{quoteStep === 2 ? "Pengajuan masuk ke antrean simulasi di perangkat ini. Harga dikunci setelah staf menyetujui pesanan dan memastikan stok." : "Harga simulasi per batang atau lembar. Penawaran berlaku satu hari."}</p>
+                  <p className="buy-note">{quoteStep === 2 ? `Pengajuan masuk ke antrean simulasi di perangkat ini. Acuan harga: ${pricingState.updatedAt}. Harga dikunci setelah staf memverifikasi stok.` : `Acuan harga: ${pricingState.updatedAt}. Penawaran belum deal berlaku 1 hari.`}</p>
                   {quoteStep === 2 && <div className="buy-time-row"><span>Waktu penyusunan</span><strong>{formatElapsed(revisionSeconds)}</strong></div>}
                 </aside>
                 {quoteStep === 0 && pickedItems.length > 0 && <div className="mobile-basket"><span>{pickedItems.length} jenis material<strong>{formatIDR(stagingResult.totalOrder)}</strong></span><button className="buy-primary" onClick={() => goToQuoteStep(1)}>Lanjut ke detail →</button></div>}
@@ -2879,6 +2929,14 @@ export function App() {
               >
                 <Smartphone className="w-4 h-4" />
                 <span>Data pelanggan ({customers.length})</span>
+              </button>
+              <button
+                type="button"
+                aria-current={staffSubTab === "pricing" ? "page" : undefined}
+                onClick={() => setStaffSubTab("pricing")}
+              >
+                <Package className="w-4 h-4" />
+                <span>Harga harian</span>
               </button>
             </nav>
 
@@ -3249,6 +3307,15 @@ export function App() {
               <CustomerDirectoryPanel
                 customers={customers}
                 onClearSimulationCustomers={handleClearSimulationCustomers}
+                formatIDR={formatIDR}
+              />
+            )}
+
+            {staffSubTab === "pricing" && (
+              <DailyPricingPanel
+                pricingState={pricingState}
+                onPublishPricing={handlePublishPricing}
+                onResetPricing={handleResetPricing}
                 formatIDR={formatIDR}
               />
             )}
